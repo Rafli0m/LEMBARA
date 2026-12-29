@@ -4,9 +4,13 @@ import {
   ArrowUpRight,
   Check,
   CloudUpload,
+  Compass,
   Download,
   HardDrive,
+  House,
+  LibraryBig,
   MonitorDown,
+  Settings2,
   Trash2,
   WifiOff,
 } from 'lucide-react'
@@ -32,6 +36,7 @@ import { RakBuku } from './shelf'
 import { Showcase } from './showcase'
 
 const tabs = ['Beranda', 'Rak Buku', 'Jelajahi', 'Perangkat']
+const tabIcons = [House, LibraryBig, Compass, Settings2]
 const NAME_KEY = 'lembara:local:name'
 
 type Modal = 'Tambah buku' | 'Detail buku' | 'Hapus buku' | 'Aplikasi & Offline'
@@ -324,16 +329,20 @@ export default function Home() {
         <Logo />
       </button>
       <nav aria-label="Menu utama">
-        {tabs.map((name, index) => (
-          <button
-            key={name}
-            className={tab === index ? 'chosen' : ''}
-            aria-current={tab === index ? 'page' : undefined}
-            onClick={() => visit(index)}
-          >
-            {name}
-          </button>
-        ))}
+        {tabs.map((name, index) => {
+          const Icon = tabIcons[index]
+          return (
+            <button
+              key={name}
+              className={tab === index ? 'chosen' : ''}
+              aria-current={tab === index ? 'page' : undefined}
+              onClick={() => visit(index)}
+            >
+              <Icon size={16} aria-hidden="true" />
+              <span>{name}</span>
+            </button>
+          )
+        })}
       </nav>
       <div className="room-actions">
         {installPrompt && !appInstalled && (
@@ -375,11 +384,7 @@ export default function Home() {
           Sedang offline · Semua bukumu tetap bisa ditambah dan dibaca dari perangkat
         </span>
         <div className="row">
-          <button
-            type="button"
-            className="offline-bar-btn"
-            onClick={() => show('Aplikasi & Offline')}
-          >
+          <button type="button" className="offline-bar-btn" onClick={() => show('Aplikasi & Offline')}>
             Penyimpanan ({books.length})
           </button>
         </div>
@@ -429,9 +434,7 @@ export default function Home() {
           <div className="banner-title wrap">
             <div className="banner-copy">
               <span className="banner-kicker">
-                {tab === 1
-                  ? 'KOLEKSI LOKAL · 100% OFFLINE'
-                  : 'PENGATURAN & APLIKASI'}
+                {tab === 1 ? 'KOLEKSI LOKAL · 100% OFFLINE' : 'PENGATURAN & APLIKASI'}
               </span>
               <h1>{tabs[tab]}</h1>
             </div>
@@ -567,7 +570,8 @@ export default function Home() {
                 </div>
                 {webStatus}
                 <small>
-                  Semua bukumu tersimpan langsung di IndexedDB perangkat ini dan bisa dibuka kembali kapan saja tanpa koneksi internet.
+                  Semua bukumu tersimpan langsung di IndexedDB perangkat ini dan bisa dibuka kembali
+                  kapan saja tanpa koneksi internet.
                 </small>
               </div>
               <div className="offline-card">
@@ -584,13 +588,12 @@ export default function Home() {
                   )}
                 </div>
                 {appInstalled ? (
-                  <small>
-                    Lembara sudah terpasang sebagai aplikasi di perangkat ini.
-                  </small>
+                  <small>Lembara sudah terpasang sebagai aplikasi di perangkat ini.</small>
                 ) : installPrompt ? (
                   <>
                     <small>
-                      Pasang Lembara di jendela aplikasi sendiri agar bisa dibuka langsung dari desktop atau Start Menu.
+                      Pasang Lembara di jendela aplikasi sendiri agar bisa dibuka langsung dari desktop
+                      atau Start Menu.
                     </small>
                     <button
                       type="button"
@@ -604,7 +607,8 @@ export default function Home() {
                   </>
                 ) : (
                   <small>
-                    Untuk memasang sebagai aplikasi, klik ikon pasang di kanan kolom alamat Chrome/Edge atau menu Bagikan → Tambah ke Layar Utama (iOS/Safari).
+                    Untuk memasang sebagai aplikasi, klik ikon pasang di kanan kolom alamat Chrome/Edge
+                    atau menu Bagikan → Tambah ke Layar Utama (iOS/Safari).
                   </small>
                 )}
               </div>
@@ -679,9 +683,7 @@ export default function Home() {
 
           {selected && modal === 'Hapus buku' && (
             <>
-              <p>
-                Hapus “{selected.title}” beserta penanda dan riwayat bacanya dari perangkat ini?
-              </p>
+              <p>Hapus “{selected.title}” beserta penanda dan riwayat bacanya dari perangkat ini?</p>
               <button
                 className="primary danger-bg"
                 onClick={async () => {

@@ -10,7 +10,6 @@ import {
   ChevronRight,
   Compass,
   ExternalLink,
-  FileText,
   Globe,
   Info,
   LoaderCircle,
@@ -52,31 +51,28 @@ type Props = {
 }
 
 const SOURCE_OPTIONS: [SourceFilter, string][] = [
-  ['all', 'Semua (100% PDF)'],
+  ['all', 'Semua sumber'],
+  ['wikimedia', 'Novel Indonesia PDF'],
   ['budi', 'BUDI Badan Bahasa'],
   ['sibi', 'SIBI Kemendikdasmen'],
   ['archive', 'Internet Archive PDF'],
-  ['wikimedia', 'Novel Indonesia PDF'],
   ['openstax', 'OpenStax PDF'],
 ]
 
-function CatalogCover({ item }: { item: CatalogBook }) {
+const coverTones = ['#674330', '#365749', '#704447', '#365267', '#6b5a35', '#665071']
+
+function CatalogCover({ item, priority = false }: { item: CatalogBook; priority?: boolean }) {
   const [imgFailed, setImgFailed] = useState(false)
   const [imgLoaded, setImgLoaded] = useState(false)
   const useImg = Boolean(item.coverUrl) && !imgFailed
+  const tone =
+    coverTones[
+      Array.from(item.catalogId).reduce((sum, char) => sum + char.charCodeAt(0), 0) % coverTones.length
+    ]
 
   return (
     <span className="cover nf-cover">
-      <span
-        className="cloth"
-        style={
-          item.accent
-            ? {
-                background: `linear-gradient(145deg, ${item.accent}, #16110d)`,
-              }
-            : undefined
-        }
-      >
+      <span className="cloth" style={{ background: `linear-gradient(150deg, ${tone}, #211b16)` }}>
         <BookOpen />
         <strong>{item.title}</strong>
         <Ornament />
@@ -86,7 +82,7 @@ function CatalogCover({ item }: { item: CatalogBook }) {
         <img
           src={item.coverUrl!}
           alt={'Sampul ' + item.title}
-          loading="lazy"
+          loading={priority ? 'eager' : 'lazy'}
           className={'exp-cover-img' + (imgLoaded ? ' loaded' : '')}
           onLoad={() => setImgLoaded(true)}
           onError={() => setImgFailed(true)}
@@ -302,9 +298,7 @@ export function Jelajahi({
         setFeaturedIdx(0)
       } catch (err) {
         if (seq !== reqSeq.current) return
-        setFetchError(
-          err instanceof Error ? err.message : 'Gagal memuat katalog online. Coba lagi.',
-        )
+        setFetchError(err instanceof Error ? err.message : 'Gagal memuat katalog online. Coba lagi.')
       } finally {
         if (seq === reqSeq.current) setLoadingShelves(false)
       }
@@ -368,9 +362,7 @@ export function Jelajahi({
         if (typeof data.totalEstimate === 'number') setTotalEstimate(data.totalEstimate)
       } catch (err) {
         if (seq !== reqSeq.current) return
-        setFetchError(
-          err instanceof Error ? err.message : 'Gagal memuat katalog online. Coba lagi.',
-        )
+        setFetchError(err instanceof Error ? err.message : 'Gagal memuat katalog online. Coba lagi.')
       } finally {
         if (seq === reqSeq.current) {
           setLoadingGrid(false)
@@ -392,6 +384,15 @@ export function Jelajahi({
   const featured = featuredPool[featuredIdx] ?? featuredPool[0] ?? null
   const featuredExisting = featured ? savedMap.get(featured.catalogId) : undefined
   const featuredBusy = featured ? busyId === featured.catalogId : false
+  const exactTotal = source === 'wikimedia' || source === 'openstax'
+  const catalogTitle =
+    source === 'wikimedia'
+      ? 'Novel Indonesia'
+      : source !== 'all'
+        ? (SOURCE_OPTIONS.find(([id]) => id === source)?.[1] ?? 'Jelajahi')
+        : activeQuery
+          ? 'Hasil pencarian'
+          : 'Jelajahi'
 
   function resetToNetflixRows() {
     setQueryInput('')
@@ -436,62 +437,12 @@ export function Jelajahi({
           )}
 
           <span className="nf-ribbon">{ribbonLabel}</span>
-
-          <div className="nf-hover-bar">
-            {isBusy && busyState ? (
-              <div className="nf-busy-bar">
-                <small>
-                  {busyState.stage} · {busyState.percent}%
-                </small>
-                <div className="nf-busy-track">
-                  <span style={{ width: busyState.percent + '%' }} />
-                </div>
-              </div>
-            ) : existing ? (
-              <button
-                type="button"
-                className="nf-quick-btn primary"
-                onClick={() => onOpenExisting(existing.id)}
-              >
-                <Play size={13} fill="currentColor" />
-                {existing.position ? 'Lanjut' : 'Baca'}
-              </button>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  className="nf-quick-btn primary"
-                  disabled={Boolean(busyId) || offline}
-                  onClick={() => onReadCatalog(item, true)}
-                >
-                  <Play size={13} fill="currentColor" />
-                  Baca PDF
-                </button>
-                <button
-                  type="button"
-                  className="nf-quick-icon"
-                  title="Simpan ke Rak Buku"
-                  aria-label={'Simpan ' + item.title + ' ke rak'}
-                  disabled={Boolean(busyId) || offline}
-                  onClick={() => onReadCatalog(item, false)}
-                >
-                  <BookmarkPlus size={14} />
-                </button>
-                <button
-                  type="button"
-                  className="nf-quick-icon"
-                  title="Lihat sinopsis"
-                  aria-label={'Sinopsis ' + item.title}
-                  onClick={() => setPreview(item)}
-                >
-                  <Info size={14} />
-                </button>
-              </>
-            )}
-          </div>
         </div>
 
         <div className="nf-meta">
+          <small className="nf-src">
+            <Globe size={11} /> {item.sourceLabel}
+          </small>
           <button type="button" className="nf-title" onClick={() => setPreview(item)}>
             {item.title}
           </button>
@@ -499,9 +450,59 @@ export function Jelajahi({
             {item.author}
             {item.year ? ` · ${item.year}` : ''}
           </small>
-          <small className="nf-src">
-            <Globe size={10} /> {item.sourceLabel}
-          </small>
+        </div>
+
+        <div className="nf-card-actions">
+          {isBusy && busyState ? (
+            <div className="nf-busy-bar">
+              <small>
+                {busyState.stage} · {busyState.percent}%
+              </small>
+              <div className="nf-busy-track">
+                <span style={{ width: busyState.percent + '%' }} />
+              </div>
+            </div>
+          ) : existing ? (
+            <button
+              type="button"
+              className="nf-quick-btn primary"
+              onClick={() => onOpenExisting(existing.id)}
+            >
+              <Play size={13} fill="currentColor" />
+              {existing.position ? 'Lanjut' : 'Baca'}
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="nf-quick-btn primary"
+                disabled={Boolean(busyId) || offline}
+                onClick={() => onReadCatalog(item, true)}
+              >
+                <Play size={13} fill="currentColor" />
+                Baca
+              </button>
+              <button
+                type="button"
+                className="nf-quick-icon"
+                title="Simpan ke Rak Buku"
+                aria-label={'Simpan ' + item.title + ' ke rak'}
+                disabled={Boolean(busyId) || offline}
+                onClick={() => onReadCatalog(item, false)}
+              >
+                <BookmarkPlus size={14} />
+              </button>
+              <button
+                type="button"
+                className="nf-quick-icon"
+                title="Lihat sinopsis"
+                aria-label={'Sinopsis ' + item.title}
+                onClick={() => setPreview(item)}
+              >
+                <Info size={14} />
+              </button>
+            </>
+          )}
         </div>
       </article>
     )
@@ -534,7 +535,7 @@ export function Jelajahi({
                 <div className="nf-hero-copy">
                   <span className="nf-hero-kicker">
                     <Sparkles size={13} />
-                    PILIHAN UNGGULAN · 100% PDF LENGKAP
+                    Pilihan Lembara
                   </span>
                   <h1>{featured.title}</h1>
                   <p className="nf-hero-by">
@@ -542,7 +543,14 @@ export function Jelajahi({
                     <span>·</span>
                     <span>{featured.sourceLabel}</span>
                     <span>·</span>
-                    <span>{featured.language === 'id' ? 'Indonesia' : featured.language === 'en' ? 'Inggris' : 'Internasional'} · PDF</span>
+                    <span>
+                      {featured.language === 'id'
+                        ? 'Indonesia'
+                        : featured.language === 'en'
+                          ? 'Inggris'
+                          : 'Internasional'}{' '}
+                      · PDF
+                    </span>
                   </p>
                   <p className="nf-hero-desc">{featured.description}</p>
 
@@ -618,28 +626,58 @@ export function Jelajahi({
                 </div>
 
                 <div className="nf-hero-art">
+                  {featuredPool
+                    .filter((book) => book.catalogId !== featured.catalogId)
+                    .slice(0, 2)
+                    .map((book, i) => (
+                      <button
+                        key={book.catalogId}
+                        type="button"
+                        className={'nf-hero-side ' + (i === 0 ? 'left' : 'right')}
+                        aria-label={'Sorot ' + book.title}
+                        onClick={() => setFeaturedIdx(featuredPool.indexOf(book))}
+                      >
+                        <CatalogCover item={book} priority />
+                      </button>
+                    ))}
                   <button
                     type="button"
                     className="nf-hero-book"
                     onClick={() => setPreview(featured)}
                     aria-label={'Detail ' + featured.title}
                   >
-                    <CatalogCover item={featured} />
+                    <CatalogCover key={featured.catalogId} item={featured} priority />
                   </button>
                 </div>
               </>
-            ) : null}
+            ) : (
+              <div className="nf-hero-copy">
+                <span className="nf-hero-kicker">
+                  <Compass size={15} /> Katalog PDF
+                </span>
+                <h1>Temukan bacaan berikutnya</h1>
+                <p className="nf-hero-desc">
+                  Cari buku berdasarkan judul, penulis, atau sumber katalog.
+                </p>
+              </div>
+            )}
           </div>
         ) : (
           <div className="banner-title nf-compact-head">
             <div className="banner-copy">
-              <span className="banner-kicker">KATALOG ONLINE RESMI · 100% PDF LENGKAP</span>
-              <h1>Jelajahi</h1>
+              <span className="banner-kicker">Katalog buku PDF lengkap</span>
+              <h1>{catalogTitle}</h1>
             </div>
             <div className="banner-stats" aria-label="Ringkasan katalog PDF">
               <div className="banner-stat">
-                <strong>5 Sumber</strong>
-                <small>BUDI · SIBI · IA · Novel · OpenStax</small>
+                <strong>
+                  {exactTotal
+                    ? loadingGrid
+                      ? '…'
+                      : `${totalEstimate.toLocaleString('id-ID')} buku`
+                    : '5 Sumber'}
+                </strong>
+                <small>{exactTotal ? 'Koleksi tersedia' : 'BUDI · SIBI · IA · Novel · OpenStax'}</small>
               </div>
               <div className="banner-stat">
                 <strong>100% PDF</strong>
@@ -709,7 +747,7 @@ export function Jelajahi({
               <Search size={18} />
               <input
                 aria-label="Cari buku PDF di seluruh katalog"
-                placeholder="Cari judul, penulis, atau topik (mis. misteri, pendekar, sejarah, matematika, novel)…"
+                placeholder="Cari judul, penulis, atau topik…"
                 value={queryInput}
                 onChange={(e) => setQueryInput(e.target.value)}
               />
@@ -765,6 +803,7 @@ export function Jelajahi({
 
           <div className="nf-filter-rows">
             <div className="nf-chips" role="group" aria-label="Kategori katalog">
+              <span className="nf-filter-label">Kategori</span>
               {CATALOG_CATEGORIES.map((cat) => (
                 <button
                   key={cat}
@@ -782,6 +821,7 @@ export function Jelajahi({
             </div>
 
             <div className="nf-source-row" role="group" aria-label="Sumber katalog PDF">
+              <span className="nf-filter-label">Sumber</span>
               {SOURCE_OPTIONS.map(([id, label]) => (
                 <button
                   key={id}
@@ -800,10 +840,6 @@ export function Jelajahi({
                   {label}
                 </button>
               ))}
-              <span className="nf-direct-toggle" aria-pressed="true">
-                <FileText size={13} />
-                100% PDF Penuh
-              </span>
             </div>
           </div>
         </section>
@@ -850,16 +886,6 @@ export function Jelajahi({
                         {book.format.toUpperCase()} · {book.total}{' '}
                         {book.format === 'pdf' ? 'hal' : 'bab'}
                       </span>
-                      <div className="nf-hover-bar">
-                        <button
-                          type="button"
-                          className="nf-quick-btn primary"
-                          onClick={() => onOpenExisting(book.id)}
-                        >
-                          <Play size={13} fill="currentColor" />
-                          {book.position ? 'Lanjutkan' : 'Buka buku'}
-                        </button>
-                      </div>
                     </div>
                     <div className="nf-local-prog">
                       <span style={{ width: Math.max(4, book.percent) + '%' }} />
@@ -874,48 +900,56 @@ export function Jelajahi({
                       </button>
                       <small className="nf-sub">{book.author || 'Koleksi Pribadi'}</small>
                     </div>
+                    <div className="nf-card-actions">
+                      <button
+                        type="button"
+                        className="nf-quick-btn primary"
+                        onClick={() => onOpenExisting(book.id)}
+                      >
+                        <Play size={13} fill="currentColor" />{' '}
+                        {book.position ? 'Lanjutkan' : 'Buka buku'}
+                      </button>
+                    </div>
                   </article>
                 ))}
               </ShelfRow>
             )}
 
-            {loadingShelves ? (
-              Array.from({ length: 3 }, (_, r) => (
-                <section key={r} className="nf-row" aria-busy="true">
-                  <div className="nf-row-head">
-                    <i className="nf-skel-heading" />
-                  </div>
-                  <div className="nf-track">
-                    {Array.from({ length: 7 }, (_, c) => (
-                      <div key={c} className="nf-card nf-skel-card">
-                        <div className="nf-skel-poster" />
-                        <i className="w-4/5 h-3.5 mt-2" />
-                        <i className="w-1/2 h-2.5 mt-1" />
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              ))
-            ) : (
-              shelves.map((shelf) => (
-                <ShelfRow
-                  key={shelf.id}
-                  title={shelf.title}
-                  subtitle={shelf.subtitle}
-                  onSeeAll={() => {
-                    if (shelf.seeAll.lang) setLang(shelf.seeAll.lang)
-                    setSource(shelf.seeAll.source ?? 'all')
-                    setCategory(shelf.seeAll.category ?? 'Populer')
-                    setForceGrid(true)
-                    window.scrollTo({ top: 0, behavior: 'smooth' })
-                  }}
-                >
-                  {shelf.items.map((item, idx) =>
-                    renderPosterCard(item, shelf.ranked ? idx + 1 : undefined, false),
-                  )}
-                </ShelfRow>
-              ))
-            )}
+            {loadingShelves
+              ? Array.from({ length: 3 }, (_, r) => (
+                  <section key={r} className="nf-row" aria-busy="true">
+                    <div className="nf-row-head">
+                      <i className="nf-skel-heading" />
+                    </div>
+                    <div className="nf-track">
+                      {Array.from({ length: 7 }, (_, c) => (
+                        <div key={c} className="nf-card nf-skel-card">
+                          <div className="nf-skel-poster" />
+                          <i className="w-4/5 h-3.5 mt-2" />
+                          <i className="w-1/2 h-2.5 mt-1" />
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                ))
+              : shelves.map((shelf) => (
+                  <ShelfRow
+                    key={shelf.id}
+                    title={shelf.title}
+                    subtitle={shelf.subtitle}
+                    onSeeAll={() => {
+                      if (shelf.seeAll.lang) setLang(shelf.seeAll.lang)
+                      setSource(shelf.seeAll.source ?? 'all')
+                      setCategory(shelf.seeAll.category ?? 'Populer')
+                      setForceGrid(true)
+                      window.scrollTo({ top: 0, behavior: 'smooth' })
+                    }}
+                  >
+                    {shelf.items.map((item, idx) =>
+                      renderPosterCard(item, shelf.ranked ? idx + 1 : undefined, false),
+                    )}
+                  </ShelfRow>
+                ))}
           </div>
         ) : (
           <section className="nf-grid-section">
@@ -929,7 +963,7 @@ export function Jelajahi({
                   ? 'Memuat katalog PDF…'
                   : activeQuery
                     ? `Menampilkan ${items.length} buku PDF untuk “${activeQuery}”`
-                    : `Menampilkan ${items.length} buku PDF${totalEstimate > 100 ? ` dari ±${totalEstimate.toLocaleString('id-ID')} koleksi lengkap` : ''} · Halaman ${page}`}
+                    : `Menampilkan ${items.length} buku PDF${exactTotal ? ` dari ${totalEstimate.toLocaleString('id-ID')}` : totalEstimate > 100 ? ` dari ±${totalEstimate.toLocaleString('id-ID')}` : ''} · Halaman ${page}`}
               </small>
             </div>
 
@@ -947,8 +981,8 @@ export function Jelajahi({
               <div className="nf-no-match">
                 <Compass size={30} />
                 <p>
-                  Belum ditemukan buku PDF lengkap yang cocok untuk “{activeQuery || category}”.
-                  Coba kata kunci lain atau ubah filter bahasa/sumber.
+                  Belum ditemukan buku PDF lengkap yang cocok untuk “{activeQuery || category}”. Coba
+                  kata kunci lain atau ubah filter bahasa/sumber.
                 </p>
                 <button type="button" className="nf-btn-glass" onClick={resetToNetflixRows}>
                   Kembali ke baris kategori
@@ -966,9 +1000,7 @@ export function Jelajahi({
                       type="button"
                       className="nf-btn-glass exp-more-btn"
                       disabled={loadingMore}
-                      onClick={() =>
-                        void loadGrid(page + 1, true, activeQuery, lang, source, category)
-                      }
+                      onClick={() => void loadGrid(page + 1, true, activeQuery, lang, source, category)}
                     >
                       {loadingMore ? (
                         <>
@@ -995,7 +1027,7 @@ export function Jelajahi({
           <div className="exp-modal">
             <div className="exp-modal-top">
               <div className="exp-modal-cover">
-                <CatalogCover item={preview} />
+                <CatalogCover key={preview.catalogId} item={preview} priority />
               </div>
               <div className="exp-modal-meta">
                 <strong>{preview.author}</strong>

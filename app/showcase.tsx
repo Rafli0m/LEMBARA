@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CloudUpload,
+  Compass,
   Ellipsis,
   HardDrive,
 } from 'lucide-react'
@@ -26,23 +27,6 @@ const shortLabels: Record<string, string> = {
   'Sedang dibaca': 'Dibaca',
   'Belum dibaca': 'Belum',
   Selesai: 'Tamat',
-}
-
-function Titles({ lines, children }: { lines: string[]; children?: React.ReactNode }) {
-  return (
-    <div className="room-heading">
-      {children}
-      <h1 key={lines[0]}>
-        {lines[0]}
-        {lines[1] && (
-          <>
-            <br />
-            {lines[1]}
-          </>
-        )}
-      </h1>
-    </div>
-  )
 }
 
 const edges = {
@@ -106,11 +90,15 @@ function ShelfEdge({
             aria-pressed={i === current}
             onClick={(e) => {
               choose(i)
-              if (e.currentTarget.parentElement!.scrollWidth > e.currentTarget.parentElement!.clientWidth) {
+              if (
+                e.currentTarget.parentElement!.scrollWidth > e.currentTarget.parentElement!.clientWidth
+              ) {
                 e.currentTarget.scrollIntoView({
                   block: 'nearest',
                   inline: 'center',
-                  behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+                  behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
+                    ? 'instant'
+                    : 'smooth',
                 })
               }
             }}
@@ -171,9 +159,7 @@ function ShelfBook({
   return (
     <div
       className={
-        'shelf-slot' +
-        (selected ? ' is-selected featured-book' : '') +
-        (lifted ? ' is-lifted' : '')
+        'shelf-slot' + (selected ? ' is-selected featured-book' : '') + (lifted ? ' is-lifted' : '')
       }
       style={
         {
@@ -441,14 +427,16 @@ function BookStage({
               >
                 <div className="stage-title-page">
                   <small className="stage-kicker">
-                    {book.format.toUpperCase()} · {book.total} {book.format === 'pdf' ? 'halaman' : 'bab'}
+                    {book.format.toUpperCase()} · {book.total}{' '}
+                    {book.format === 'pdf' ? 'halaman' : 'bab'}
                   </small>
                   <h3>{book.title}</h3>
                   <Ornament />
                   <p className="stage-page-author">{book.author || 'Koleksi lokal'}</p>
                   {book.position ? (
                     <p className="stage-page-note">
-                      Terakhir dibaca di {locationOf(book, book.position.num).toLowerCase()} ({book.percent}%)
+                      Terakhir dibaca di {locationOf(book, book.position.num).toLowerCase()} (
+                      {book.percent}%)
                     </p>
                   ) : (
                     <p className="stage-page-note">Ketuk halaman ini untuk mulai membaca.</p>
@@ -520,7 +508,7 @@ type Props = {
   open: (id: string, skipCover?: boolean) => void
   details: (book: Book) => void
   upload: () => void
-  explore?: () => void
+  explore: () => void
   header: React.ReactNode
   banner?: React.ReactNode
   filter: number
@@ -548,7 +536,7 @@ export function Showcase({
   const lastHover = useRef<{ x: number; y: number; at: number }>({ x: -1, y: -1, at: 0 })
 
   useEffect(() => {
-    const media = window.matchMedia('(max-width: 720px)')
+    const media = window.matchMedia('(max-width: 1050px)')
     const update = () => setNarrow(media.matches)
     update()
     media.addEventListener('change', update)
@@ -564,139 +552,182 @@ export function Showcase({
     if (length > 1 && !stage) setSelected(items[(idx + direction + length) % length].id)
   }
 
-  const limit = narrow ? 3 : 9
+  const limit = narrow ? 3 : 7
   const start = Math.max(0, Math.min(idx - Math.floor(limit / 2), length - limit))
   const position = current?.position
   const stageBook = stage ? books.find((b) => b.id === stage.id) : undefined
 
   return (
-    <section className={'library-scene' + (stageBook ? ' stage-active' : '')} aria-label="Perpustakaan pribadi">
+    <section
+      className={'library-scene home-scene' + (stageBook ? ' stage-active' : '')}
+      aria-label="Perpustakaan pribadi"
+    >
       {header}
       {banner}
-      <Titles
-        lines={
-          !books.length
-            ? ['Kisah apa yang ingin', 'kamu baca hari ini?']
-            : current
-              ? ['Kisah apa yang ingin', 'kamu baca hari ini?']
-              : ['Belum ada buku', 'di bagian ini.']
-        }
-      >
-        <div className="salutation">
-          <span>Halo, {readerName}!</span>
+      <main className="home-content">
+        <div className="home-intro">
+          <div className="home-greeting">
+            <span className="home-greeting-dot" /> Halo, {readerName}!
+          </div>
+          <h1>
+            Kisah apa yang ingin <em>kamu baca hari ini?</em>
+          </h1>
+          <p>
+            Temukan cerita baru, simpan buku favoritmu, dan nikmati waktu membaca di ruang yang terasa
+            seperti milikmu sendiri.
+          </p>
+          <div className="home-actions">
+            {current ? (
+              <button className="home-primary" onClick={() => open(current.id, true)}>
+                <BookOpen size={20} /> {position ? 'Lanjut baca' : 'Mulai membaca'}{' '}
+                <ArrowRight size={18} />
+              </button>
+            ) : (
+              <button className="home-primary" onClick={explore}>
+                <Compass size={20} /> Jelajahi katalog <ArrowRight size={18} />
+              </button>
+            )}
+            {current ? (
+              <button className="home-secondary" onClick={explore}>
+                <Compass size={18} /> Temukan buku
+              </button>
+            ) : (
+              <button className="home-secondary" onClick={upload}>
+                <CloudUpload size={18} /> Tambah buku
+              </button>
+            )}
+          </div>
+          <div className="home-summary">
+            <div>
+              <BookOpen size={19} />
+              <span>
+                <strong>{books.length ? `${books.length} buku` : 'PDF & EPUB'}</strong>
+                <small>{books.length ? 'Di rak pribadimu' : 'Koleksi pribadi'}</small>
+              </span>
+            </div>
+            <div>
+              <HardDrive size={19} />
+              <span>
+                <strong>Baca offline</strong>
+                <small>Tersimpan di perangkat</small>
+              </span>
+            </div>
+          </div>
         </div>
-      </Titles>
-      {current && (
-        <div className="selection-info" aria-live="polite">
-          <span>{current.title}</span>
-          {position && (
-            <small>
-              {locationOf(current, position.num)} dari {current.total} · {current.percent}%
-            </small>
-          )}
-        </div>
-      )}
-      <div
-        className="turntable"
-        role="group"
-        aria-label="Buku pilihan"
-        onKeyDown={(e) => {
-          if (stage) return
-          if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-            e.preventDefault()
-            step(e.key === 'ArrowLeft' ? -1 : 1)
-          }
-        }}
-        onTouchStart={(e) => {
-          if (stage) return
-          touch.current = e.touches.length === 1 ? e.touches[0].clientX : null
-        }}
-        onTouchEnd={(e) => {
-          if (touch.current !== null && !stage) {
-            const dx = e.changedTouches[0].clientX - touch.current
-            if (Math.abs(dx) > 60) step(dx < 0 ? 1 : -1)
-          }
-          touch.current = null
-        }}
-      >
-        {length > 1 && (
-          <button className="step prev" aria-label="Buku sebelumnya" onClick={() => step(-1)}>
-            <ChevronLeft />
-          </button>
-        )}
-        <Bookends empty={!current} place={50}>
-          {current ? (
-            items.slice(start, start + limit).map((book) => (
-              <ShelfBook
-                key={book.id}
-                book={book}
-                selected={book === current}
-                lifted={stage?.id === book.id}
-                select={() => setSelected(book.id)}
-                hoverSelect={(x, y) => {
-                  const now = performance.now()
-                  const prev = lastHover.current
-                  if (now - prev.at < 420 && Math.hypot(x - prev.x, y - prev.y) < 18) return
-                  lastHover.current = { x, y, at: now }
-                  setSelected(book.id)
-                }}
-                inspect={(el) => setStage({ id: book.id, rect: el.getBoundingClientRect() })}
-                details={() => details(book)}
-                registerCover={(el) => {
-                  if (el) coverEls.current.set(book.id, el)
-                  else coverEls.current.delete(book.id)
-                }}
-              />
-            ))
-          ) : (
-            <div className="first-upload">
-              <img src="/baca.webp" alt="Aksa sedang membaca" />
-              {!books.length ? (
-                <div className="first-upload-actions">
-                  {explore && (
-                    <button className="capsule" onClick={explore}>
-                      Jelajahi katalog gratis
-                      <span>
-                        <ArrowRight />
-                      </span>
-                    </button>
-                  )}
-                  <button className="first-upload-sub" onClick={upload}>
-                    <CloudUpload size={15} />
-                    atau Tambah PDF / EPUB sendiri
-                  </button>
-                </div>
+        <section className="home-shelf" aria-label="Rak pribadi">
+          <div className="home-shelf-head">
+            <div>
+              <small>Perpustakaanmu</small>
+              <h2>{current ? 'Rak pribadi' : 'Teman membaca baru'}</h2>
+            </div>
+            {books.length > 0 && (
+              <span className="home-shelf-count">
+                <BookOpen size={15} /> {books.length} buku
+              </span>
+            )}
+          </div>
+          {current && (
+            <div className="selection-info" aria-live="polite">
+              <span>{current.title}</span>
+              {position ? (
+                <small>
+                  {locationOf(current, position.num)} dari {current.total} · {current.percent}%
+                </small>
               ) : (
-                <button className="capsule" onClick={() => setFilter(0)}>
-                  Lihat semua buku
-                  <span>
-                    <ArrowRight />
-                  </span>
-                </button>
+                <small>{current.author || 'Koleksi pribadimu'}</small>
               )}
             </div>
           )}
-        </Bookends>
-        {length > 1 && (
-          <button className="step next" aria-label="Buku berikutnya" onClick={() => step(1)}>
-            <ChevronRight />
-          </button>
-        )}
-      </div>
-      {books.length ? (
-        <ShelfEdge
-          labels={filters.map((f) => f.label)}
-          current={filter}
-          choose={(n) => {
-            setSelected(undefined)
-            setFilter(n)
-          }}
-        />
-      ) : (
-        <div className="shelf-edge blank-edge">
-          <span>PDF & EPUB · 100% Offline di Browser</span>
-        </div>
-      )}
+          <div
+            className="turntable"
+            role="group"
+            aria-label="Buku pilihan"
+            onKeyDown={(e) => {
+              if (stage) return
+              if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                e.preventDefault()
+                step(e.key === 'ArrowLeft' ? -1 : 1)
+              }
+            }}
+            onTouchStart={(e) => {
+              if (stage) return
+              touch.current = e.touches.length === 1 ? e.touches[0].clientX : null
+            }}
+            onTouchEnd={(e) => {
+              if (touch.current !== null && !stage) {
+                const dx = e.changedTouches[0].clientX - touch.current
+                if (Math.abs(dx) > 60) step(dx < 0 ? 1 : -1)
+              }
+              touch.current = null
+            }}
+          >
+            {length > 1 && (
+              <button className="step prev" aria-label="Buku sebelumnya" onClick={() => step(-1)}>
+                <ChevronLeft />
+              </button>
+            )}
+            <Bookends empty={!current} place={50}>
+              {current ? (
+                items.slice(start, start + limit).map((book) => (
+                  <ShelfBook
+                    key={book.id}
+                    book={book}
+                    selected={book === current}
+                    lifted={stage?.id === book.id}
+                    select={() => setSelected(book.id)}
+                    hoverSelect={(x, y) => {
+                      const now = performance.now()
+                      const prev = lastHover.current
+                      if (now - prev.at < 420 && Math.hypot(x - prev.x, y - prev.y) < 18) return
+                      lastHover.current = { x, y, at: now }
+                      setSelected(book.id)
+                    }}
+                    inspect={(el) => setStage({ id: book.id, rect: el.getBoundingClientRect() })}
+                    details={() => details(book)}
+                    registerCover={(el) => {
+                      if (el) coverEls.current.set(book.id, el)
+                      else coverEls.current.delete(book.id)
+                    }}
+                  />
+                ))
+              ) : (
+                <div className="home-empty-art">
+                  <img
+                    className="home-welcome-book"
+                    src="/gerbang-lembara.webp"
+                    alt="Sampul buku Lembara"
+                  />
+                  <img className="home-welcome-aksa" src="/baca.webp" alt="Aksa sedang membaca" />
+                </div>
+              )}
+            </Bookends>
+            {length > 1 && (
+              <button className="step next" aria-label="Buku berikutnya" onClick={() => step(1)}>
+                <ChevronRight />
+              </button>
+            )}
+          </div>
+          {books.length ? (
+            <ShelfEdge
+              labels={filters.map((f) => f.label)}
+              current={filter}
+              choose={(n) => {
+                setSelected(undefined)
+                setFilter(n)
+              }}
+            />
+          ) : (
+            <div className="shelf-edge blank-edge">
+              <span>Rakmu siap diisi dengan kisah pertamamu.</span>
+            </div>
+          )}
+          {books.length > 0 && !current && (
+            <button className="home-empty-filter" onClick={() => setFilter(0)}>
+              Lihat semua buku <ArrowRight size={15} />
+            </button>
+          )}
+        </section>
+      </main>
       {stage && stageBook && (
         <BookStage
           key={stageBook.id}

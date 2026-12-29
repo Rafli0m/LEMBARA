@@ -1,16 +1,30 @@
 @import 'tailwindcss';
 @import './reader.css';
 @import './showcase.css';
+@font-face {
+  font-family: 'DM Sans';
+  src: url('/fonts/dm-sans.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Playfair Display';
+  src: url('/fonts/playfair-display.woff2') format('woff2');
+  font-weight: 500 700;
+  font-display: swap;
+}
 :root {
-  --ink: #37281f;
-  --wood: #563b2c;
-  --muted: #736657;
-  --green: #184c3b;
-  --terra: #b64c32;
-  --paper: #faf3e3;
-  --card: #fffcf4;
-  --line: #ddcfb9;
+  --ink: #272d25;
+  --wood: #383d30;
+  --muted: #716f63;
+  --green: #204e40;
+  --terra: #b65b43;
+  --paper: #f7f4ec;
+  --card: #fffdf7;
+  --line: #e1dacb;
   --serif: Georgia, 'Times New Roman', serif;
+  --display: 'Playfair Display', Georgia, serif;
+  --sans: 'DM Sans', 'Segoe UI', Arial, sans-serif;
 }
 * {
   box-sizing: border-box;
@@ -19,10 +33,7 @@ body {
   margin: 0;
   background: var(--paper);
   color: var(--ink);
-  font:
-    15px/1.55 'Segoe UI',
-    Arial,
-    sans-serif;
+  font: 15px/1.55 var(--sans);
 }
 body:before {
   position: fixed;
@@ -30,7 +41,7 @@ body:before {
   content: '';
   inset: 0;
   background: url('/grain.svg');
-  opacity: 0.13;
+  opacity: 0.055;
   z-index: 10;
   mix-blend-mode: multiply;
 }
@@ -59,13 +70,18 @@ button:disabled {
 }
 h1,
 h2,
-h3,
+h3 {
+  font-family: var(--display);
+  font-weight: 500;
+  line-height: 1.14;
+  color: var(--wood);
+  text-wrap: pretty;
+}
 .logo {
   font-family: var(--serif);
   font-weight: 500;
   line-height: 1.14;
   color: var(--wood);
-  text-wrap: pretty;
 }
 h1 {
   font-size: clamp(34px, 3.1vw, 46px);
@@ -666,7 +682,14 @@ input[type='file']::file-selector-button {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 20px 28px;
-  padding: clamp(16px, 3dvh, 36px) 0 clamp(32px, 5dvh, 52px);
+  width: min(1280px, 92%);
+  padding: 26px 0 36px;
+}
+.rak-banner:after {
+  background: linear-gradient(105deg, #10271fe8, #183127bd 62%, #13251b9c);
+}
+.rak-banner .banner-title h1 {
+  font: 500 clamp(40px, 5.1vw, 62px)/1.12 var(--display);
 }
 .banner-copy {
   display: grid;
@@ -678,23 +701,30 @@ input[type='file']::file-selector-button {
   letter-spacing: 0.16em;
   color: #f4d291;
 }
+.rak-banner .banner-kicker,
+.nf-banner .banner-kicker {
+  font-size: 12px;
+  letter-spacing: 0.1em;
+}
 .banner-stats {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 0;
+  padding: 4px;
+  border: 1px solid #e4d3af35;
+  border-radius: 17px;
+  background: #152c22bd;
+  backdrop-filter: blur(14px);
 }
 .banner-stat {
-  min-width: 88px;
-  padding: 10px 14px;
-  border-radius: 14px;
-  background: #0d19129c;
-  border: 1px solid #f4d29133;
-  backdrop-filter: blur(16px);
+  min-width: 100px;
+  padding: 12px 16px;
   display: grid;
   gap: 2px;
 }
+.banner-stat + .banner-stat { border-left: 1px solid #e4d3af26; }
 .banner-stat strong {
-  font: 600 20px/1.1 var(--serif);
+  font: 600 22px/1.2 var(--display);
   color: #fff9e9;
 }
 .banner-stat small {
@@ -702,7 +732,8 @@ input[type='file']::file-selector-button {
   color: #e6d5b8;
 }
 .rak-main {
-  padding: 28px 0 88px;
+  width: min(1280px, 92%);
+  padding: 28px 0 78px;
 }
 .rak-shell {
   display: grid;
@@ -720,15 +751,15 @@ input[type='file']::file-selector-button {
 .rak-spotlight {
   position: relative;
   display: grid;
-  grid-template-columns: 152px minmax(0, 1fr);
+  grid-template-columns: 155px minmax(0, 1fr);
   align-items: center;
-  gap: 28px;
-  padding: 24px 28px;
-  border-radius: 22px;
+  gap: 32px;
+  padding: 27px 30px;
+  border-radius: 20px;
   background:
-    radial-gradient(ellipse at 100% 0%, #f4d29138, transparent 58%),
-    linear-gradient(135deg, #fffdf7 0%, #f6ebd4 100%);
-  border: 1px solid #dccaa9;
+    radial-gradient(ellipse at 100% 0%, #d4e4d18c, transparent 58%),
+    linear-gradient(135deg, #fffdf7 0%, #f1f1e6 100%);
+  border: 1px solid #dbdfcf;
   box-shadow:
     0 14px 36px #37231114,
     inset 0 1px 0 #ffffffcc;
@@ -747,7 +778,7 @@ input[type='file']::file-selector-button {
   min-width: 0;
 }
 .rak-spot-body h2 {
-  font: 600 clamp(24px, 2.5vw, 34px)/1.12 var(--serif);
+  font: 600 clamp(25px, 2.5vw, 34px)/1.15 var(--display);
   color: var(--wood);
   letter-spacing: -0.02em;
 }
@@ -978,15 +1009,15 @@ input[type='file']::file-selector-button {
 .rak-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(208px, 1fr));
-  gap: 24px 22px;
+  gap: 20px 18px;
 }
 .rak-card {
   display: flex;
   flex-direction: column;
-  border-radius: 18px;
-  background: #fffdf7;
-  border: 1px solid #e3d6be;
-  box-shadow: 0 8px 22px #2e1d0d0d;
+  border-radius: 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: 0 6px 18px #2835270a;
   overflow: hidden;
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.2s;
 }
@@ -999,7 +1030,7 @@ input[type='file']::file-selector-button {
   position: relative;
   padding: 24px 26px 0;
   background:
-    radial-gradient(ellipse at 50% 25%, #fff9ea, #efe2c8 92%);
+    radial-gradient(ellipse at 50% 25%, #fffbed, #e7e4d6 92%);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1083,10 +1114,10 @@ input[type='file']::file-selector-button {
 }
 .rak-wood-ledge {
   width: calc(100% + 52px);
-  height: 15px;
+  height: 8px;
   margin-top: 2px;
   background:
-    linear-gradient(180deg, #a76c3f 0%, #7d4827 52%, #593018 100%);
+    linear-gradient(180deg, #ad8760, #72553b);
   border-top: 1px solid #d59966aa;
   box-shadow: inset 0 2px 4px #ffffff2e, 0 4px 10px #2b13052e;
 }
@@ -1105,7 +1136,7 @@ input[type='file']::file-selector-button {
 }
 .rak-title-btn {
   text-align: left;
-  font: 600 17.5px/1.2 var(--serif);
+  font: 600 17px/1.25 var(--display);
   color: var(--wood);
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -1271,21 +1302,29 @@ input[type='file']::file-selector-button {
 /* Empty & No Match States */
 .rak-empty {
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
+  grid-template-columns: 235px minmax(0, 1fr);
   align-items: center;
-  gap: 32px;
-  padding: 40px 36px;
-  border-radius: 24px;
-  background: linear-gradient(135deg, #fffdf7 0%, #f5ebd5 100%);
-  border: 1px solid #dfd0b4;
+  gap: clamp(24px, 5vw, 60px);
+  padding: 42px clamp(24px, 5vw, 64px);
+  border-radius: 20px;
+  background: linear-gradient(120deg, #f4f5ea, #fffdf7 62%);
+  border: 1px solid var(--line);
   box-shadow: 0 14px 36px #2d1b0c10;
 }
 .rak-empty-art {
   display: grid;
   place-items: center;
+  padding: 22px;
+  width: 100%;
+  max-width: 235px;
+  justify-self: center;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, #e6e9d5, #e8ebde 60%, transparent 72%);
 }
 .rak-empty-art img {
-  width: 200px;
+  width: 100%;
+  max-width: 200px;
   filter: drop-shadow(0 12px 18px #2c170826);
 }
 .rak-empty-copy {
@@ -1294,29 +1333,12 @@ input[type='file']::file-selector-button {
   justify-items: start;
 }
 .rak-empty-copy h2 {
-  font: 600 clamp(24px, 2.6vw, 32px)/1.15 var(--serif);
+  font: 600 clamp(25px, 2.6vw, 34px)/1.2 var(--display);
   color: var(--wood);
 }
 .rak-empty-copy p {
   max-width: 520px;
   color: var(--muted);
-}
-.rak-empty-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 4px 0 6px;
-}
-.rak-empty-pills span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  border-radius: 99px;
-  background: #e6f0ea;
-  color: var(--green);
-  font-size: 12.5px;
-  font-weight: 600;
 }
 .rak-no-match {
   padding: 40px 24px;
@@ -1337,9 +1359,12 @@ input[type='file']::file-selector-button {
   }
   .banner-stats {
     width: 100%;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: flex;
+    flex-wrap: nowrap;
   }
+  .banner-stat { min-width: 0; flex: 1; padding: 9px 10px; }
+  .banner-stat strong { font-size: 18px; }
+  .banner-stat small { font-size: 10.5px; }
   .rak-spotlight {
     grid-template-columns: 1fr;
     justify-items: center;
@@ -1386,12 +1411,11 @@ input[type='file']::file-selector-button {
     grid-template-columns: 1fr;
     text-align: center;
     padding: 28px 20px;
+    gap: 17px;
   }
+  .rak-empty-art { max-width: 155px; padding: 10px; }
   .rak-empty-copy {
     justify-items: center;
-  }
-  .rak-empty-pills {
-    justify-content: center;
   }
 }
 
@@ -1408,17 +1432,17 @@ input[type='file']::file-selector-button {
   display: grid;
   gap: 20px;
   padding: 26px 28px;
-  border-radius: 22px;
-  background: #fffdf7;
-  border: 1px solid #dfd1b8;
+  border-radius: 20px;
+  background: var(--card);
+  border: 1px solid var(--line);
   box-shadow:
     0 12px 30px #33200f0f,
     inset 0 1px 0 #ffffffcc;
 }
 .dev-app-card {
   background:
-    radial-gradient(ellipse at 100% 0%, #f4d29130, transparent 58%),
-    linear-gradient(155deg, #fffdf7 0%, #f5ebd5 100%);
+    radial-gradient(ellipse at 100% 0%, #d6e3d280, transparent 58%),
+    linear-gradient(155deg, #fffdf7 0%, #f1f0e5 100%);
 }
 .dev-card-head {
   display: flex;
@@ -1442,7 +1466,7 @@ input[type='file']::file-selector-button {
   object-fit: contain;
 }
 .dev-card h2 {
-  font: 600 clamp(21px, 2vw, 26px)/1.18 var(--serif);
+  font: 600 clamp(21px, 2.2vw, 27px)/1.2 var(--display);
   color: var(--wood);
   margin-top: 2px;
 }
@@ -1657,29 +1681,6 @@ input[type='file']::file-selector-button {
 /* ============================================================
    Halaman Jelajahi (Katalog Online Gratis)
    ============================================================ */
-.first-upload-actions {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-}
-.first-upload-sub {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  border-radius: 99px;
-  background: #121c15b3;
-  border: 1px solid #f4d2914d;
-  color: #fff6e0;
-  font-size: 12.5px;
-  font-weight: 500;
-  backdrop-filter: blur(8px);
-}
-.first-upload-sub:hover {
-  background: #1a2d21dd;
-  border-color: #f4d291a8;
-}
 .exp-offline-note,
 .exp-alert {
   display: flex;
@@ -2028,16 +2029,25 @@ input[type='file']::file-selector-button {
 .nf-banner {
   position: relative;
   overflow: hidden;
-  padding-bottom: 30px;
+  padding-bottom: 36px;
+  background: #11261e;
+}
+.nf-banner:before {
+  background-position: 70% center;
+  filter: saturate(0.85);
+}
+.nf-banner:after {
+  background: linear-gradient(100deg, #0e251ff2, #172e23d9 50%, #13251bb5),
+    linear-gradient(180deg, #0a1713c9, transparent 52%);
 }
 .nf-banner-top {
   position: relative;
   z-index: 4;
 }
-.nf-compact-head {
+.nf-banner .nf-compact-head {
   position: relative;
   z-index: 3;
-  width: min(1360px, 92%);
+  width: min(1280px, 92%);
   margin: 0 auto;
   display: flex;
   align-items: flex-end;
@@ -2047,7 +2057,7 @@ input[type='file']::file-selector-button {
   padding: 16px 0 8px;
 }
 .nf-compact-head h1 {
-  font: 500 clamp(30px, 3.6vw, 46px)/1.05 var(--serif);
+  font: 500 clamp(34px, 4vw, 52px)/1.1 var(--display);
   color: #fff9e9;
 }
 
@@ -2058,7 +2068,7 @@ input[type='file']::file-selector-button {
   z-index: -1;
   pointer-events: none;
   overflow: hidden;
-  opacity: 0.35;
+  opacity: 0.12;
 }
 .nf-hero-bg img {
   width: 100%;
@@ -2070,17 +2080,18 @@ input[type='file']::file-selector-button {
 .nf-hero-inner {
   position: relative;
   z-index: 3;
-  width: min(1360px, 92%);
+  width: min(1280px, 92%);
   margin: 0 auto;
-  padding-top: 10px;
+  padding-top: 12px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 168px;
+  grid-template-columns: minmax(0, 1fr) minmax(290px, 0.68fr);
   align-items: center;
-  gap: 32px;
+  gap: clamp(22px, 5vw, 72px);
+  min-height: 277px;
 }
 .nf-hero-copy {
   display: grid;
-  gap: 10px;
+  gap: 12px;
   max-width: 720px;
 }
 .nf-hero-kicker {
@@ -2088,20 +2099,16 @@ input[type='file']::file-selector-button {
   align-items: center;
   gap: 6px;
   width: fit-content;
-  padding: 4px 12px;
-  border-radius: 99px;
-  background: #0d19129c;
-  border: 1px solid #f4d29155;
-  color: #f4d291;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  backdrop-filter: blur(10px);
+  padding: 0;
+  color: #f1d29b;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
 }
 .nf-hero-copy h1 {
-  font: 600 clamp(26px, 3.2vw, 44px)/1.08 var(--serif);
+  font: 500 clamp(31px, 3.5vw, 50px)/1.13 var(--display);
   color: #fff9eb;
-  text-shadow: 0 4px 18px #00000073;
+  text-shadow: 0 5px 25px #00000045;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -2127,7 +2134,7 @@ input[type='file']::file-selector-button {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  max-width: 620px;
+  max-width: 630px;
 }
 .nf-hero-actions {
   display: flex;
@@ -2143,8 +2150,8 @@ input[type='file']::file-selector-button {
   gap: 8px;
   min-height: 44px;
   padding: 0 24px;
-  border-radius: 99px;
-  background: #f4d291;
+  border-radius: 12px;
+  background: #eed19a;
   color: #211810;
   font-size: 14.5px;
   font-weight: 700;
@@ -2162,8 +2169,8 @@ input[type='file']::file-selector-button {
   gap: 8px;
   min-height: 44px;
   padding: 0 20px;
-  border-radius: 99px;
-  background: #0d19129c;
+  border-radius: 12px;
+  background: #243d31a6;
   border: 1px solid #f4d29147;
   color: #fff9eb;
   font-size: 14px;
@@ -2213,11 +2220,40 @@ input[type='file']::file-selector-button {
   color: #fff6e0;
 }
 .nf-hero-art {
-  display: flex;
-  justify-content: flex-end;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  min-height: 270px;
+}
+.nf-hero-art:before {
+  content: '';
+  position: absolute;
+  inset: 0 4%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #d4bd8342, transparent 68%);
+  z-index: -1;
+}
+.nf-hero-side {
+  position: absolute;
+  top: 50%;
+  width: clamp(108px, 10.5vw, 148px);
+  z-index: 1;
+  opacity: 0.78;
+  filter: saturate(0.86);
+  transition: opacity 0.2s, transform 0.25s;
+}
+.nf-hero-side.left { left: 8%; transform: translateY(-48%) rotate(-12deg); }
+.nf-hero-side.right { right: 8%; transform: translateY(-48%) rotate(12deg); }
+.nf-hero-side:hover { opacity: 1; z-index: 3; filter: none; }
+.nf-hero-side .cover {
+  border-radius: 5px 8px 8px 5px !important;
+  box-shadow: 0 12px 30px #020e09a8 !important;
 }
 .nf-hero-book {
-  width: 158px;
+  position: relative;
+  z-index: 2;
+  width: clamp(152px, 13.1vw, 186px);
   display: block;
   transition: transform 0.25s ease;
 }
@@ -2225,9 +2261,8 @@ input[type='file']::file-selector-button {
   transform: translateY(-4px) scale(1.03);
 }
 .nf-hero-book .cover {
-  box-shadow:
-    0 20px 42px #00000080,
-    0 0 0 1px #f4d29152;
+  border-radius: 7px 10px 10px 7px !important;
+  box-shadow: 0 22px 50px #04140ca8, 0 0 0 1px #e5cf9d4f !important;
 }
 .nf-hero-skel {
   display: grid;
@@ -2242,11 +2277,13 @@ input[type='file']::file-selector-button {
 
 /* Body Container — Palet Krem Hangat Identik dengan Rak Buku & Perangkat */
 .nf-body {
-  width: min(1360px, 92%);
+  position: relative;
+  z-index: 5;
+  width: min(1280px, 92%);
   margin: 0 auto;
   display: grid;
-  gap: 24px;
-  padding-top: 24px;
+  gap: 25px;
+  margin-top: -13px;
 }
 .nf-offline-note,
 .nf-alert {
@@ -2296,14 +2333,12 @@ input[type='file']::file-selector-button {
 /* Toolbar Pencarian & Filter — Identik dengan Kartu Rak Buku */
 .nf-toolbar {
   display: grid;
-  gap: 12px;
-  padding: 16px 18px;
-  border-radius: 20px;
-  background: #fffdf7;
-  border: 1px solid #dfd1b8;
-  box-shadow:
-    0 10px 26px #33200f0d,
-    inset 0 1px 0 #ffffffcc;
+  gap: 13px;
+  padding: 17px 20px;
+  border-radius: 18px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 30px #3028150e;
 }
 .nf-search-row {
   display: flex;
@@ -2318,9 +2353,9 @@ input[type='file']::file-selector-button {
   gap: 10px;
   min-height: 44px;
   padding: 0 15px;
-  border-radius: 99px;
-  background: #faf3e4;
-  border: 1px solid #dcd0b8;
+  border-radius: 12px;
+  background: #f6f3ea;
+  border: 1px solid #e0dace;
   color: var(--muted);
 }
 .nf-search:focus-within {
@@ -2335,6 +2370,7 @@ input[type='file']::file-selector-button {
   color: var(--ink);
   font-size: 14px;
   outline: none;
+  padding: 0;
 }
 .nf-search input::placeholder {
   color: #8b7f6e;
@@ -2394,7 +2430,7 @@ input[type='file']::file-selector-button {
 }
 .nf-filter-rows {
   display: grid;
-  gap: 10px;
+  gap: 9px;
 }
 .nf-chips,
 .nf-source-row {
@@ -2407,8 +2443,8 @@ input[type='file']::file-selector-button {
   min-height: 32px;
   padding: 4px 13px;
   border-radius: 99px;
-  background: #fbf5e7;
-  border: 1px solid #e1d4bc;
+  background: #f6f3ea;
+  border: 1px solid #e5dfd0;
   color: var(--wood);
   font-size: 12.5px;
   font-weight: 600;
@@ -2425,45 +2461,39 @@ input[type='file']::file-selector-button {
 }
 .nf-source-row {
   padding-top: 9px;
-  border-top: 1px solid #ece0ca;
+  border-top: 1px solid #eae4d7;
+}
+.nf-filter-label {
+  width: 61px;
+  color: #686d5d;
+  font-size: 12px;
+  font-weight: 700;
+  flex: none;
 }
 .nf-src-chip {
-  min-height: 28px;
-  padding: 2px 12px;
+  min-height: 31px;
+  padding: 3px 11px;
   border-radius: 99px;
   color: var(--muted);
   font-size: 12px;
   font-weight: 600;
-  border: 1px solid transparent;
+  border: 1px solid #e6e0d4;
+  background: #fbf9f3;
 }
 .nf-src-chip:hover {
   background: #f2e8d4;
   color: var(--wood);
 }
 .nf-src-chip[aria-pressed='true'] {
-  background: #e3efe8;
-  border-color: #b7d6c5;
-  color: var(--green);
-}
-.nf-direct-toggle {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 28px;
-  padding: 2px 12px;
-  border-radius: 99px;
-  background: #e3efe8;
-  border: 1px solid #b7d6c5;
-  color: var(--green);
-  font-size: 12px;
-  font-weight: 700;
+  background: #dce9df;
+  border-color: #b7caba;
+  color: #244d3b;
 }
 
 /* Swimlane Rows ala Netflix dalam Nuansa Perpustakaan Hangat */
 .nf-shelves {
   display: grid;
-  gap: 32px;
+  gap: 34px;
 }
 .nf-row {
   display: grid;
@@ -2477,14 +2507,12 @@ input[type='file']::file-selector-button {
   gap: 12px;
 }
 .nf-row-titles {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 12px;
+  display: grid;
+  gap: 4px;
   min-width: 0;
 }
 .nf-row-head h2 {
-  font: 600 clamp(19px, 1.85vw, 24px)/1.18 var(--serif);
+  font: 600 clamp(21px, 2.2vw, 28px)/1.23 var(--display);
   color: var(--wood);
   letter-spacing: -0.01em;
 }
@@ -2500,8 +2528,9 @@ input[type='file']::file-selector-button {
   color: var(--green);
   font-size: 13px;
   font-weight: 700;
-  padding: 4px 10px;
-  border-radius: 99px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: #e9ede3;
 }
 .nf-see-all:hover {
   background: #e3efe8;
@@ -2512,7 +2541,7 @@ input[type='file']::file-selector-button {
 }
 .nf-track {
   display: flex;
-  gap: 16px;
+  gap: 14px;
   overflow-x: auto;
   overflow-y: visible;
   scroll-snap-type: x proximity;
@@ -2554,30 +2583,34 @@ input[type='file']::file-selector-button {
 
 /* Poster Buku ala Netflix dengan Nuansa Kertas & Kayu Hangat */
 .nf-card {
-  flex: 0 0 166px;
-  width: 166px;
+  flex: 0 0 180px;
+  width: 180px;
   scroll-snap-align: start;
   display: grid;
-  gap: 8px;
+  gap: 10px;
   align-content: start;
-  transition: transform 0.22s ease;
+  padding: 9px;
+  border: 1px solid #e4ded0;
+  border-radius: 15px;
+  background: #fffdf8;
+  box-shadow: 0 4px 12px #29382908;
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
 }
 .nf-card.in-grid {
   flex: unset;
   width: 100%;
 }
 .nf-card:hover {
-  transform: translateY(-6px);
+  transform: translateY(-3px);
+  box-shadow: 0 13px 27px #26392b15;
   z-index: 4;
 }
 .nf-poster {
   position: relative;
-  border-radius: 12px;
+  border-radius: 8px;
   overflow: hidden;
   background: #efe3cb;
-  box-shadow:
-    0 10px 24px #33200f1f,
-    0 2px 6px #33200f14;
+  box-shadow: 0 5px 12px #2e291b20;
   border: 1px solid #dfd1b8;
   transition: box-shadow 0.22s ease, border-color 0.22s ease;
 }
@@ -2594,6 +2627,10 @@ input[type='file']::file-selector-button {
   border-radius: 0 !important;
   box-shadow: none !important;
   aspect-ratio: 0.68;
+}
+.nf-cover .exp-cover-img {
+  object-fit: contain;
+  background: #dcd5c8;
 }
 .nf-cover .cloth {
   padding: 12% 10%;
@@ -2670,9 +2707,8 @@ input[type='file']::file-selector-button {
 }
 .nf-ribbon {
   position: absolute;
-  left: 50%;
+  left: 7px;
   bottom: 8px;
-  transform: translateX(-50%);
   z-index: 3;
   max-width: calc(100% - 14px);
   white-space: nowrap;
@@ -2680,42 +2716,24 @@ input[type='file']::file-selector-button {
   text-overflow: ellipsis;
   padding: 3px 9px;
   border-radius: 6px;
-  background: #b64c32f0;
+  background: #172b23d9;
   color: #fff;
   font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.02em;
-  box-shadow: 0 4px 12px #2e15084d;
+  box-shadow: 0 3px 8px #10211b30;
   pointer-events: none;
   transition: opacity 0.18s ease;
 }
 .nf-ribbon.local {
   background: #184c3bf0;
 }
-.nf-card:hover .nf-ribbon,
-.nf-card.is-busy .nf-ribbon {
-  opacity: 0;
-}
-
-/* Hover Quick Action Overlay */
-.nf-hover-bar {
-  position: absolute;
-  inset: auto 0 0 0;
-  z-index: 4;
+/* Tindakan baca dan simpan selalu dapat dijangkau. */
+.nf-card-actions {
   display: flex;
   align-items: center;
   gap: 5px;
-  padding: 28px 8px 8px;
-  background: linear-gradient(180deg, transparent 0%, #16261eeb 52%, #13221a 100%);
-  opacity: 0;
-  transform: translateY(6px);
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-.nf-card:hover .nf-hover-bar,
-.nf-card:focus-within .nf-hover-bar,
-.nf-card.is-busy .nf-hover-bar {
-  opacity: 1;
-  transform: translateY(0);
+  min-height: 34px;
 }
 .nf-quick-btn {
   flex: 1;
@@ -2726,32 +2744,33 @@ input[type='file']::file-selector-button {
   gap: 5px;
   min-height: 32px;
   padding: 0 10px;
-  border-radius: 99px;
+  border-radius: 8px;
   font-size: 12px;
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
 }
 .nf-quick-btn.primary {
-  background: #f4d291;
-  color: #211810;
+  background: #e5ede3;
+  color: #214a36;
 }
 .nf-quick-btn.primary:hover:not(:disabled) {
-  background: #fff3d2;
+  background: var(--green);
+  color: #fffdf6;
 }
 .nf-quick-icon {
   flex: none;
   width: 32px;
   height: 32px;
-  border-radius: 99px;
-  background: #ffffff24;
-  border: 1px solid #ffffff38;
-  color: #fff9eb;
+  border-radius: 8px;
+  background: #f5f2e9;
+  border: 1px solid #e8e1d3;
+  color: #435b47;
   display: grid;
   place-items: center;
 }
 .nf-quick-icon:hover:not(:disabled) {
-  background: #ffffff3d;
+  background: #e3ebdf;
 }
 .nf-busy-bar {
   width: 100%;
@@ -2760,7 +2779,7 @@ input[type='file']::file-selector-button {
 }
 .nf-busy-bar small {
   font-size: 10.5px;
-  color: #f4d291;
+  color: inherit;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -2769,14 +2788,14 @@ input[type='file']::file-selector-button {
 .nf-busy-track {
   height: 4px;
   border-radius: 99px;
-  background: #ffffff30;
+  background: #a5aa8f48;
   overflow: hidden;
 }
 .nf-busy-track span {
   display: block;
   height: 100%;
   border-radius: 99px;
-  background: #f4d291;
+  background: #68937b;
   transition: width 0.2s ease;
 }
 
@@ -2797,14 +2816,16 @@ input[type='file']::file-selector-button {
 /* Metadata di bawah poster */
 .nf-meta {
   display: grid;
-  gap: 2px;
+  gap: 4px;
   min-width: 0;
   padding: 0 2px;
 }
 .nf-title {
   text-align: left;
-  font: 600 14.5px/1.24 var(--serif);
+  font: 600 15px/1.25 var(--display);
   color: var(--wood);
+  min-height: 2.5em;
+  align-content: start;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -2824,7 +2845,7 @@ input[type='file']::file-selector-button {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 600;
   color: var(--green);
   white-space: nowrap;
@@ -2868,8 +2889,8 @@ input[type='file']::file-selector-button {
 }
 .nf-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(166px, 1fr));
-  gap: 24px 16px;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 18px 14px;
 }
 .nf-no-match {
   padding: 44px 24px;
@@ -2909,32 +2930,67 @@ input[type='file']::file-selector-button {
 
 @media (max-width: 820px) {
   .nf-hero-inner {
-    grid-template-columns: 1fr;
-    gap: 18px;
+    grid-template-columns: minmax(0, 1fr) 150px;
+    gap: 14px;
+    min-height: 230px;
   }
   .nf-hero-art {
+    min-height: 190px;
+  }
+  .nf-hero-side {
     display: none;
+  }
+  .nf-hero-book {
+    width: 128px;
   }
   .nf-arrow {
     display: none;
   }
   .nf-card {
-    flex: 0 0 138px;
-    width: 138px;
+    flex: 0 0 160px;
+    width: 160px;
   }
   .nf-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 18px 12px;
   }
-  .nf-direct-toggle {
-    margin-left: 0;
+}
+@media (max-width: 560px) {
+  .nf-banner { padding-bottom: 28px; }
+  .nf-banner .nf-compact-head { flex-direction: column; align-items: flex-start; }
+  .nf-hero-inner { grid-template-columns: minmax(0, 1fr) 104px; gap: 10px; min-height: 0; padding-top: 10px; }
+  .nf-hero-copy { gap: 9px; }
+  .nf-hero-copy h1 { font-size: clamp(24px, 6.1vw, 34px); }
+  .nf-hero-by { font-size: 11.5px; gap: 4px; }
+  .nf-hero-desc { font-size: 12px; -webkit-line-clamp: 2; }
+  .nf-hero-art { min-height: 160px; }
+  .nf-hero-book { width: 100%; }
+  .nf-hero-actions { gap: 6px; }
+  .nf-btn-play, .nf-btn-glass { min-height: 36px; padding-inline: 10px; font-size: 11px; gap: 5px; }
+  .nf-btn-glass.icon-only { width: 36px; }
+  .nf-toolbar { padding: 13px 12px; gap: 9px; }
+  .nf-controls { width: 100%; flex-wrap: nowrap; gap: 7px; }
+  .nf-search-btn { padding-inline: 12px; min-height: 40px; }
+  .nf-segment { flex: 1; justify-content: space-between; min-width: 0; }
+  .nf-segment button { padding-inline: 8px; font-size: 11px; min-height: 34px; }
+  .nf-filter-label { width: auto; padding-right: 3px; }
+  .nf-chips, .nf-source-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    min-width: 0;
+    max-width: 100%;
+    gap: 6px;
+    padding-bottom: 4px;
+    scrollbar-width: none;
   }
-  .nf-hover-bar {
-    opacity: 1;
-    transform: none;
-    padding: 20px 6px 6px;
-  }
-  .nf-ribbon {
-    bottom: 44px;
-  }
+  .nf-chips::-webkit-scrollbar, .nf-source-row::-webkit-scrollbar { display: none; }
+  .nf-chip, .nf-src-chip { flex: none; padding-inline: 9px; font-size: 11px; }
+  .nf-row-head h2 { font-size: 21px; }
+  .nf-row-head small { font-size: 11px; }
+  .nf-see-all { padding: 6px 8px; font-size: 11px; }
+  .nf-card { padding: 7px; flex-basis: 152px; width: 152px; gap: 8px; }
+  .nf-card.in-grid { width: 100%; }
+  .nf-title { font-size: 13px; }
+  .nf-quick-icon { width: 28px; height: 30px; }
+  .nf-quick-btn { min-height: 30px; padding-inline: 5px; font-size: 11px; }
 }

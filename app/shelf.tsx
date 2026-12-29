@@ -12,7 +12,6 @@ import {
   List,
   Plus,
   Search,
-  Sparkles,
   X,
 } from 'lucide-react'
 import { formatBytes } from '@/lib/storage'
@@ -93,22 +92,11 @@ export function RakBuku({ books, open, details, upload }: Props) {
         </div>
         <div className="rak-empty-copy">
           <span className="rak-kicker">PERPUSTAKAAN PRIBADI</span>
-          <h2>Rak bukumu masih menunggu koleksi pertama</h2>
+          <h2>Rakmu siap untuk kisah pertama</h2>
           <p>
-            Tambahkan buku PDF atau EPUB tanpa DRM langsung dari perangkatmu. Semuanya tersimpan
-            aman di browser dan siap dibaca kapan saja secara offline.
+            Tambahkan buku PDF atau EPUB tanpa DRM. Koleksimu tersimpan di perangkat dan siap dibaca
+            kapan saja, bahkan saat offline.
           </p>
-          <div className="rak-empty-pills">
-            <span>
-              <BookOpen size={14} /> PDF &amp; EPUB
-            </span>
-            <span>
-              <HardDrive size={14} /> 100% Offline
-            </span>
-            <span>
-              <Sparkles size={14} /> Tanya Aksa
-            </span>
-          </div>
           <button className="primary rak-cta" onClick={upload}>
             <CloudUpload size={18} />
             Tambah buku pertamamu
@@ -132,7 +120,8 @@ export function RakBuku({ books, open, details, upload }: Props) {
           </button>
           <div className="rak-spot-body">
             <span className="rak-kicker">
-              ✦ {spotlight.position && spotlight.percent < 100 ? 'LANJUTKAN MEMBACA' : 'PILIHAN DI RAKMU'}
+              ✦{' '}
+              {spotlight.position && spotlight.percent < 100 ? 'LANJUTKAN MEMBACA' : 'PILIHAN DI RAKMU'}
             </span>
             <h2>{spotlight.title}</h2>
             <p className="rak-spot-meta">
@@ -169,11 +158,7 @@ export function RakBuku({ books, open, details, upload }: Props) {
                 {spotlight.position ? 'Lanjut baca' : 'Mulai baca'}
                 <ArrowRight size={16} />
               </button>
-              <button
-                type="button"
-                className="secondary"
-                onClick={() => details(spotlight)}
-              >
+              <button type="button" className="secondary" onClick={() => details(spotlight)}>
                 Detail buku
               </button>
             </div>
@@ -300,11 +285,7 @@ export function RakBuku({ books, open, details, upload }: Props) {
                   ) : b.percent > 0 ? (
                     <span className="rak-pct">{b.percent}%</span>
                   ) : null}
-                  <button
-                    type="button"
-                    className="rak-cover-btn"
-                    onClick={() => open(b.id)}
-                  >
+                  <button type="button" className="rak-cover-btn" onClick={() => open(b.id)}>
                     <Cover book={b} />
                     <span className="rak-hover-pill" aria-hidden="true">
                       <BookOpen size={14} />
@@ -316,11 +297,7 @@ export function RakBuku({ books, open, details, upload }: Props) {
 
                 <div className="rak-card-body">
                   <div className="rak-title-row">
-                    <button
-                      type="button"
-                      className="rak-title-btn"
-                      onClick={() => open(b.id)}
-                    >
+                    <button type="button" className="rak-title-btn" onClick={() => open(b.id)}>
                       {b.title}
                     </button>
                     <button
@@ -336,10 +313,7 @@ export function RakBuku({ books, open, details, upload }: Props) {
 
                   <div className="rak-card-foot">
                     <div className="rak-bar thin" aria-hidden="true">
-                      <span
-                        className={done ? 'done' : ''}
-                        style={{ width: b.percent + '%' }}
-                      />
+                      <span className={done ? 'done' : ''} style={{ width: b.percent + '%' }} />
                     </div>
                     <div className="row between rak-meta-line">
                       <small>
@@ -384,18 +358,14 @@ export function RakBuku({ books, open, details, upload }: Props) {
                 </button>
                 <div className="rak-list-info">
                   <div className="rak-list-top">
-                    <button
-                      type="button"
-                      className="rak-title-btn"
-                      onClick={() => open(b.id)}
-                    >
+                    <button type="button" className="rak-title-btn" onClick={() => open(b.id)}>
                       {b.title}
                     </button>
                     <span className="rak-fmt inline">{b.format.toUpperCase()}</span>
                   </div>
                   <small className="rak-author">
-                    {b.author || 'Koleksi lokal'} · {b.total}{' '}
-                    {b.format === 'pdf' ? 'halaman' : 'bab'} · {formatBytes(b.bytes)}
+                    {b.author || 'Koleksi lokal'} · {b.total} {b.format === 'pdf' ? 'halaman' : 'bab'} ·{' '}
+                    {formatBytes(b.bytes)}
                   </small>
                   <div className="rak-list-prog">
                     <div className="rak-bar thin" aria-hidden="true">
@@ -405,11 +375,7 @@ export function RakBuku({ books, open, details, upload }: Props) {
                   </div>
                 </div>
                 <div className="rak-list-actions">
-                  <button
-                    type="button"
-                    className="secondary rak-open-sm"
-                    onClick={() => open(b.id)}
-                  >
+                  <button type="button" className="secondary rak-open-sm" onClick={() => open(b.id)}>
                     <BookOpen size={15} />
                     {b.position ? 'Lanjut' : 'Buka'}
                   </button>

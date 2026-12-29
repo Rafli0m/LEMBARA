@@ -1,4 +1,4 @@
-const CACHE = 'lembara-local-shell-v1'
+const CACHE = 'lembara-local-shell-v2'
 const PRECACHE = [
   '/avatar.webp',
   '/baca.webp',
@@ -15,6 +15,8 @@ const PRECACHE = [
   '/icon-maskable-512.png',
   '/apple-touch-icon.png',
   '/manifest.webmanifest',
+  '/fonts/dm-sans.woff2',
+  '/fonts/playfair-display.woff2',
   '/pdfjs/build/pdf.min.mjs',
   '/pdfjs/build/pdf.worker.min.mjs',
 ]
