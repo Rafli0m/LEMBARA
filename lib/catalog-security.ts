@@ -11,6 +11,44 @@ export const SIBI_ALLOWED_HOSTS = new Set([
 ])
 
 export const BUDI_ALLOWED_HOSTS = new Set(['budi.kemendikdasmen.go.id'])
+export const OPENSTAX_ALLOWED_HOSTS = new Set(['assets.openstax.org'])
+export const WIKIMEDIA_ALLOWED_HOSTS = new Set(['upload.wikimedia.org', 'thumb.wikimedia.org'])
+
+export function validateWikimediaAssetUrl(raw: string, kind: 'image' | 'pdf'): URL | null {
+  if (!raw || raw.length > 1200 || /[\r\n\0]/.test(raw)) return null
+  let url: URL
+  try {
+    url = new URL(raw)
+  } catch {
+    return null
+  }
+  if (url.protocol !== 'https:' || url.username || url.password || url.port) return null
+  if (!WIKIMEDIA_ALLOWED_HOSTS.has(url.hostname)) return null
+  if (!url.pathname.startsWith('/wikipedia/commons/')) return null
+  if (kind === 'pdf' && (url.hostname !== 'upload.wikimedia.org' || !/\.pdf$/i.test(url.pathname))) {
+    return null
+  }
+  if (kind === 'image' && !/\.(png|jpe?g|webp|gif)$/i.test(url.pathname)) return null
+  url.search = ''
+  url.hash = ''
+  return url
+}
+
+export function validateOpenStaxAssetUrl(raw: string, kind: 'image' | 'pdf'): URL | null {
+  if (!raw || raw.length > 500 || /[\r\n\0]/.test(raw)) return null
+  let url: URL
+  try {
+    url = new URL(raw)
+  } catch {
+    return null
+  }
+  if (url.protocol !== 'https:' || url.username || url.password || url.port) return null
+  if (!OPENSTAX_ALLOWED_HOSTS.has(url.hostname.toLowerCase())) return null
+  if (!url.pathname.startsWith('/oscms-prodcms/media/')) return null
+  if (kind === 'pdf' && !/\.pdf$/i.test(url.pathname)) return null
+  if (kind === 'image' && !/\.(png|jpe?g|webp|gif|svg)$/i.test(url.pathname)) return null
+  return url
+}
 
 export function validateBudiAssetUrl(raw: string, kind: 'image' | 'pdf'): URL | null {
   if (!raw || raw.length > 500 || /[\r\n\0]/.test(raw)) return null

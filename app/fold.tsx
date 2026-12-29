@@ -20,7 +20,13 @@ export const Paper = memo(function Paper({
   if (leaf.image && !simple)
     return (
       <>
-        <img className="pdf-page" src={leaf.image} alt="" draggable={false} decoding="async" />
+        <img
+          className={leaf.textOnly ? 'pdf-page pdf-text-page' : 'pdf-page'}
+          src={leaf.image}
+          alt=""
+          draggable={false}
+          decoding="async"
+        />
         {selectable && leaf.words?.length && leaf.ratio ? (
           <div
             className="words"

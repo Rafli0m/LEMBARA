@@ -5,7 +5,12 @@ import type {
   CatalogShelf,
   CatalogSource,
 } from '@/lib/catalog'
-import { validateBudiAssetUrl, validateSibiUrl } from '@/lib/catalog-security'
+import {
+  validateBudiAssetUrl,
+  validateOpenStaxAssetUrl,
+  validateSibiUrl,
+  validateWikimediaAssetUrl,
+} from '@/lib/catalog-security'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -503,6 +508,315 @@ async function queryInternetArchivePdf(
   }
 }
 
+// OpenStax — buku pelajaran dengan lisensi terbuka dan URL PDF resmi.
+type OpenStaxRow = {
+  id?: number
+  meta?: { slug?: string; locale?: string }
+  title?: string
+  book_state?: string
+  description?: string
+  cover_url?: string
+  publish_date?: string
+  pdf_url?: string
+  license_url?: string
+  authors?: { value?: { name?: string } }[]
+  book_subjects?: { subject_name?: string }[]
+  book_categories?: { subject_category?: string }[]
+}
+
+async function fetchOpenStaxPage(offset: number) {
+  const params = new URLSearchParams({
+    type: 'books.Book',
+    fields:
+      'title,book_state,description,cover_url,publish_date,authors,pdf_url,license_url,book_subjects,book_categories',
+    limit: '100',
+    offset: String(offset),
+  })
+  const response = await fetch('https://openstax.org/apps/cms/api/v2/pages/?' + params, {
+    headers: { Accept: 'application/json', 'User-Agent': 'LembaraReader/1.0' },
+    signal: AbortSignal.timeout(12000),
+    next: { revalidate: 3600 },
+  })
+  if (!response.ok) throw new Error('Katalog OpenStax belum dapat dihubungi.')
+  const data = (await response.json()) as { meta?: { total_count?: number }; items?: OpenStaxRow[] }
+  if (!Array.isArray(data.items)) throw new Error('Respons katalog OpenStax tidak valid.')
+  return { items: data.items, total: Number(data.meta?.total_count) || data.items.length }
+}
+
+async function queryOpenStax(
+  q: string,
+  lang: 'all' | 'id' | 'en',
+  category: CatalogCategory,
+  page: number,
+  rows: number,
+): Promise<{ items: CatalogBook[]; total: number; hasMore: boolean }> {
+  const first = await fetchOpenStaxPage(0)
+  const rest = await Promise.all(
+    Array.from({ length: Math.max(0, Math.ceil(first.total / 100) - 1) }, (_, i) =>
+      fetchOpenStaxPage((i + 1) * 100),
+    ),
+  )
+  const books = [first, ...rest].flatMap((result) => result.items)
+  const matches: CatalogBook[] = []
+  const terms = q.toLowerCase().split(/\s+/).filter(Boolean)
+  for (const book of books) {
+    const pdf = book.pdf_url && validateOpenStaxAssetUrl(book.pdf_url, 'pdf')
+    const title = cleanText(book.title, 180)
+    if (!book.id || !title || book.book_state !== 'live' || !pdf) continue
+    if (!/^https:\/\/creativecommons\.org\/licenses\//i.test(book.license_url ?? '')) continue
+
+    const locale = book.meta?.locale?.toLowerCase().split('-')[0]
+    const language = locale === 'id' ? 'id' : locale === 'en' ? 'en' : 'other'
+    if (lang !== 'all' && lang !== language) continue
+
+    const author =
+      cleanText(book.authors?.map((a) => a.value?.name).filter(Boolean).join(', '), 110) || 'OpenStax'
+    const description = cleanText(book.description, 260)
+    const topics = [
+      ...(book.book_subjects ?? []).map((subject) => subject.subject_name),
+      ...(book.book_categories ?? []).map((subject) => subject.subject_category),
+    ].join(' ')
+
+    const categories: CatalogCategory[] = ['Populer']
+    if (
+      /science|math|tech|computer|physics|chemistry|biology|health|nursing|statistics|engineering|anatomy|calculus/i.test(topics)
+    ) {
+      categories.push('Sains & Teknologi')
+    }
+    if (/history/i.test(topics)) categories.push('Sejarah')
+    if (/philosophy|ethics/i.test(topics)) categories.push('Filsafat')
+    if (/writing|literature/i.test(topics)) categories.push('Sastra & Novel')
+    if (terms.length) {
+      const searchable = [title, author, description, topics].join(' ').toLowerCase()
+      if (!terms.every((term) => searchable.includes(term))) continue
+    } else if (!categories.includes(category)) continue
+
+    const cover = book.cover_url && validateOpenStaxAssetUrl(book.cover_url, 'image')
+    const slug = book.meta?.slug ?? ''
+    matches.push({
+      catalogId: `openstax:${book.id}`,
+      source: 'openstax',
+      sourceKey: pdf.toString(),
+      title,
+      author,
+      language,
+      format: 'pdf',
+      categories,
+      description:
+        description || 'Buku pelajaran berlisensi terbuka dari OpenStax, tersedia dalam format PDF lengkap.',
+      coverUrl: cover
+        ? '/api/catalog/cover?source=openstax&id=' + encodeURIComponent(cover.toString())
+        : null,
+      sourceLabel: 'OpenStax PDF',
+      accent: '#235b65',
+      year: Number(book.publish_date?.slice(0, 4)) || undefined,
+      externalUrl: /^[a-z0-9-]+$/i.test(slug)
+        ? 'https://openstax.org/details/books/' + slug
+        : 'https://openstax.org/subjects',
+    })
+  }
+  const offset = (page - 1) * rows
+  return {
+    items: matches.slice(offset, offset + rows),
+    total: matches.length,
+    hasMore: offset + rows < matches.length,
+  }
+}
+
+type WikimediaImageInfo = {
+  url?: string
+  thumburl?: string
+  mime?: string
+  size?: number
+  pagecount?: number
+  extmetadata?: Record<string, { value?: string }>
+}
+
+type WikimediaPage = {
+  pageid?: number
+  title: string
+  imageinfo?: WikimediaImageInfo[]
+  categories?: { title: string }[]
+}
+
+type WikimediaResult = {
+  query?: { pages?: WikimediaPage[] }
+  continue?: Record<string, string>
+  error?: { info?: string }
+}
+
+const NOVEL_FILES = [
+  'File:Si Djamin dan si Djohan.pdf',
+  'File:Melati van Agam, novel, 1923.pdf',
+  'File:Gila Mentega.pdf',
+  'File:Sorga Ka Toedjoe novelisation.pdf',
+]
+
+async function fetchWikimediaCatalog(
+  host: 'commons.wikimedia.org' | 'id.wikisource.org',
+  query: Record<string, string>,
+) {
+  const params = new URLSearchParams({ action: 'query', format: 'json', formatversion: '2', ...query })
+  const response = await fetch(`https://${host}/w/api.php?${params}`, {
+    headers: { Accept: 'application/json', 'User-Agent': 'LembaraReader/1.0' },
+    signal: AbortSignal.timeout(10000),
+    next: { revalidate: 3600 },
+  })
+  if (!response.ok) throw new Error('Katalog Wikimedia belum dapat dihubungi.')
+  const data = (await response.json()) as WikimediaResult
+  if (data.error || !data.query) throw new Error('Respons katalog Wikimedia tidak valid.')
+  return data
+}
+
+const WIKIMEDIA_FILE_FIELDS = {
+  prop: 'imageinfo',
+  iiprop: 'url|mime|size|extmetadata',
+  iiurlwidth: '320',
+  iiextmetadatafilter: 'LicenseShortName|Artist|ObjectName|DateTimeOriginal|ImageDescription',
+}
+
+async function fetchWikimediaNovelFiles() {
+  const [roman, index] = await Promise.all([
+    fetchWikimediaCatalog('commons.wikimedia.org', {
+      ...WIKIMEDIA_FILE_FIELDS,
+      generator: 'categorymembers',
+      gcmtitle: 'Category:Cerita roman',
+      gcmtype: 'file',
+      gcmlimit: '50',
+    }).catch(() => null),
+    fetchWikimediaCatalog('id.wikisource.org', {
+      generator: 'categorymembers',
+      gcmtitle: 'Kategori:Novel',
+      gcmnamespace: '102',
+      gcmlimit: '50',
+      prop: 'categories',
+      cllimit: '500',
+    }).catch(() => null),
+  ])
+
+  const incomplete = new Set<string>()
+  const indexedFiles: string[] = []
+  for (const entry of index?.query?.pages ?? []) {
+    if (!/^Indeks:.*\.pdf$/i.test(entry.title)) continue
+    const filename = entry.title.replace(/^Indeks:/i, 'File:')
+    if (entry.categories?.some((category) =>
+      category.title === 'Kategori:Ekstrak dan kompilasi' || category.title === 'Kategori:Buku untuk dibetulkan',
+    )) {
+      incomplete.add(filename)
+    } else {
+      indexedFiles.push(filename)
+    }
+  }
+  const files = [...new Set([
+    ...NOVEL_FILES,
+    ...indexedFiles,
+  ])]
+  const filePages = await Promise.all(
+    Array.from({ length: Math.ceil(files.length / 50) }, (_, i) =>
+      fetchWikimediaCatalog('commons.wikimedia.org', {
+        ...WIKIMEDIA_FILE_FIELDS,
+        titles: files.slice(i * 50, (i + 1) * 50).join('|'),
+      }).catch(() => null),
+    ),
+  )
+  if (!roman && filePages.every((page) => !page)) {
+    throw new Error('Katalog novel Indonesia belum dapat dihubungi.')
+  }
+
+  const romanPages = [...(roman?.query?.pages ?? [])]
+  let continuation = roman?.continue
+  while (continuation) {
+    const nextPage = await fetchWikimediaCatalog('commons.wikimedia.org', {
+      ...WIKIMEDIA_FILE_FIELDS,
+      generator: 'categorymembers',
+      gcmtitle: 'Category:Cerita roman',
+      gcmtype: 'file',
+      gcmlimit: '50',
+      ...continuation,
+    })
+    romanPages.push(...(nextPage.query?.pages ?? []))
+    continuation = nextPage.continue
+  }
+
+  const additional = filePages.flatMap((page) => page?.query?.pages ?? [])
+  return [
+    ...NOVEL_FILES.flatMap((title) => additional.filter((page) => page.title === title)),
+    ...romanPages,
+    ...additional,
+  ].filter((page) => !incomplete.has(page.title))
+}
+
+function modernSpelling(value: string) {
+  const substitutions: Record<string, string> = {
+    oe: 'u', dj: 'j', tj: 'c', nj: 'ny', sj: 'sy', ch: 'kh', j: 'y',
+  }
+  return value.replace(/oe|dj|tj|nj|sj|ch|j/g, (part) => substitutions[part])
+}
+
+async function queryWikimediaNovels(
+  q: string,
+  lang: 'all' | 'id' | 'en',
+  category: CatalogCategory,
+  page: number,
+  rows: number,
+): Promise<{ items: CatalogBook[]; total: number; hasMore: boolean }> {
+  if (lang === 'en' || (!q && category !== 'Populer' && category !== 'Sastra & Novel')) {
+    return { items: [], total: 0, hasMore: false }
+  }
+  const files = await fetchWikimediaNovelFiles()
+  const matches: CatalogBook[] = []
+  const seen = new Set<string>()
+  const terms = q.toLowerCase().split(/\s+/).filter(Boolean)
+  for (const file of files) {
+    const info = file.imageinfo?.[0]
+    const pdf = info?.url && validateWikimediaAssetUrl(info.url, 'pdf')
+    if (!file.pageid || !info || !pdf || info.mime !== 'application/pdf') continue
+    if (!info.size || info.size > 100 * 1024 * 1024 || !info.pagecount) continue
+    const meta = info.extmetadata ?? {}
+    const license = meta.LicenseShortName?.value ?? ''
+    if (!/^(public domain|cc0|cc by(?:-sa)?\b)/i.test(license)) continue
+
+    const title = cleanText(meta.ObjectName?.value || file.title.replace(/^File:|\.pdf$/gi, ''), 180)
+    if (!title) continue
+    const titleKey = title.toLowerCase().replace(/^tjerita roman\s+/, '').trim()
+    if (seen.has(titleKey)) continue
+    const author = cleanText(meta.Artist?.value, 110) || 'Pengarang tidak diketahui'
+    const description = cleanText(meta.ImageDescription?.value, 230)
+    const searchable = [title, author, description].join(' ').toLowerCase()
+    const spelling = modernSpelling(searchable)
+    if (!terms.every((term) => searchable.includes(term) || spelling.includes(term))) continue
+
+    const cover = info.thumburl && validateWikimediaAssetUrl(info.thumburl, 'image')
+    const year = Number(meta.DateTimeOriginal?.value?.match(/\b(?:18|19|20)\d{2}\b/)?.[0]) || undefined
+    seen.add(titleKey)
+    matches.push({
+      catalogId: `wikimedia:${file.pageid}`,
+      source: 'wikimedia',
+      sourceKey: pdf.toString(),
+      title,
+      author,
+      language: 'id',
+      format: 'pdf',
+      categories: ['Populer', 'Sastra & Novel'],
+      description: (description ? description + ' · ' : '') + `Novel/roman klasik dari Wikimedia Commons (${license}).`,
+      coverUrl: cover
+        ? '/api/catalog/cover?source=wikimedia&id=' + encodeURIComponent(cover.toString())
+        : null,
+      sourceLabel: 'Novel Indonesia · Wikimedia',
+      accent: '#624436',
+      pages: info.pagecount,
+      year,
+      externalUrl: 'https://commons.wikimedia.org/wiki/Special:Redirect/page/' + file.pageid,
+    })
+  }
+  const offset = (page - 1) * rows
+  return {
+    items: matches.slice(offset, offset + rows),
+    total: matches.length,
+    hasMore: offset + rows < matches.length,
+  }
+}
+
 function dedupeBooks(lists: CatalogBook[][], limit = 14): CatalogBook[] {
   const out: CatalogBook[] = []
   const seen = new Set<string>()
@@ -526,12 +840,13 @@ async function buildNetflixPdfShelves(
   const emptySimple = { items: [] as CatalogBook[], hasMore: false }
 
   if (lang === 'en') {
-    const [iaPop, iaFic, iaSci, iaHist, iaAdv] = await Promise.all([
+    const [iaPop, iaFic, iaSci, iaHist, iaAdv, openStax] = await Promise.all([
       queryInternetArchivePdf('', 'en', 'Populer', 1, 14).catch(() => emptyTotal),
       queryInternetArchivePdf('', 'en', 'Sastra & Novel', 1, 14).catch(() => emptyTotal),
       queryInternetArchivePdf('', 'en', 'Sains & Teknologi', 1, 14).catch(() => emptyTotal),
       queryInternetArchivePdf('', 'en', 'Sejarah', 1, 14).catch(() => emptyTotal),
       queryInternetArchivePdf('', 'en', 'Petualangan', 1, 14).catch(() => emptyTotal),
+      queryOpenStax('', 'en', 'Populer', 1, 14).catch(() => emptyTotal),
     ])
 
     const rawShelves: CatalogShelf[] = [
@@ -542,6 +857,13 @@ async function buildNetflixPdfShelves(
         ranked: true,
         seeAll: { source: 'archive', category: 'Populer', lang: 'en' },
         items: iaPop.items.slice(0, 10),
+      },
+      {
+        id: 'openstax-books',
+        title: 'Buku Pelajaran Terbuka OpenStax',
+        subtitle: 'Buku berlisensi Creative Commons dalam PDF lengkap',
+        seeAll: { source: 'openstax', category: 'Populer', lang },
+        items: openStax.items,
       },
       {
         id: 'en-fic',
@@ -573,7 +895,7 @@ async function buildNetflixPdfShelves(
       },
     ]
     const shelves = rawShelves.filter((s) => s.items.length > 0)
-    const featured = iaFic.items[0] || iaPop.items[0] || null
+    const featured = iaFic.items[0] || iaPop.items[0] || openStax.items[0] || null
     return { featured, shelves }
   }
 
@@ -587,6 +909,8 @@ async function buildNetflixPdfShelves(
     sibiText2,
     iaFic,
     iaExtra,
+    openStax,
+    novels,
   ] = await Promise.all([
     fetchBudiList({ tipe: BUDI_TYPE_DIGITAL, page: 1, category: 'Populer' }).catch(() => emptySimple),
     fetchBudiList({ tipe: BUDI_TYPE_KOMIK, page: 1, category: 'Sastra & Novel' }).catch(
@@ -607,6 +931,8 @@ async function buildNetflixPdfShelves(
     queryInternetArchivePdf('', lang === 'id' ? 'id' : 'all', 'Sejarah', 1, 14).catch(
       () => emptyTotal,
     ),
+    queryOpenStax('', lang, 'Populer', 1, 14).catch(() => emptyTotal),
+    queryWikimediaNovels('', lang, 'Sastra & Novel', 1, 14).catch(() => emptyTotal),
   ])
 
   const sibiResmi = dedupeBooks([sibiNonText, sibiText1], 14)
@@ -614,12 +940,26 @@ async function buildNetflixPdfShelves(
 
   const rawShelves: CatalogShelf[] = [
     {
+      id: 'novel-indonesia',
+      title: 'Novel & Roman Klasik Indonesia',
+      subtitle: 'Sastra berbahasa Indonesia dan Melayu lama dalam PDF lengkap',
+      seeAll: { source: 'wikimedia', category: 'Sastra & Novel', lang: 'id' },
+      items: novels.items,
+    },
+    {
       id: 'top-10',
       title: lang === 'id' ? 'Top 10 Buku PDF Indonesia Lengkap' : 'Top 10 PDF Pilihan untuk Dibaca Penuh',
       subtitle: '100% format PDF resmi & utuh dari halaman pertama hingga akhir',
       ranked: true,
       seeAll: { source: 'all', category: 'Populer', lang },
       items: top10,
+    },
+    {
+      id: 'openstax-books',
+      title: 'Buku Pelajaran Terbuka OpenStax',
+      subtitle: 'Buku berlisensi Creative Commons dalam PDF lengkap',
+      seeAll: { source: 'openstax', category: 'Populer', lang },
+      items: openStax.items,
     },
     {
       id: 'budi-cerita',
@@ -670,10 +1010,13 @@ async function buildNetflixPdfShelves(
 
   const shelves = rawShelves.filter((s) => s.items.length > 0)
   const featured =
+    novels.items.find((b) => Boolean(b.coverUrl)) ||
     budiDigital.items.find((b) => Boolean(b.coverUrl)) ||
     budiKomik.items.find((b) => Boolean(b.coverUrl)) ||
     sibiResmi.find((b) => Boolean(b.coverUrl)) ||
     top10[0] ||
+    openStax.items[0] ||
+    novels.items[0] ||
     null
 
   return { featured, shelves }
@@ -700,11 +1043,13 @@ export async function GET(req: Request) {
   const wantsBudi = (source === 'all' || source === 'budi') && lang !== 'en'
   const wantsSibi = (source === 'all' || source === 'sibi') && lang !== 'en'
   const wantsArchive = source === 'all' || source === 'archive'
+  const wantsOpenStax = source === 'all' || source === 'openstax'
+  const wantsNovels = (source === 'all' || source === 'wikimedia') && lang !== 'en'
 
   const emptyTotal = { items: [] as CatalogBook[], total: 0, hasMore: false }
   const emptySimple = { items: [] as CatalogBook[], hasMore: false }
 
-  const [budiRes, sibiRes, iaRes] = await Promise.all([
+  const [budiRes, sibiRes, iaRes, openStaxRes, novelsRes] = await Promise.all([
     wantsBudi
       ? queryBudi(q, category, page).catch(() => emptySimple)
       : Promise.resolve(emptySimple),
@@ -716,18 +1061,38 @@ export async function GET(req: Request) {
           () => emptyTotal,
         )
       : Promise.resolve(emptyTotal),
+    wantsOpenStax
+      ? queryOpenStax(
+          q,
+          lang,
+          category,
+          page,
+          source === 'openstax' ? 24 : lang === 'en' ? 12 : 7,
+        ).catch(() => (source === 'openstax' ? null : emptyTotal))
+      : Promise.resolve(emptyTotal),
+    wantsNovels
+      ? queryWikimediaNovels(q, lang, category, page, source === 'wikimedia' ? 24 : 5).catch(
+          () => (source === 'wikimedia' ? null : emptyTotal),
+        )
+      : Promise.resolve(emptyTotal),
   ])
 
-  const buckets: CatalogBook[][] =
-    source !== 'all'
-      ? [budiRes.items, sibiRes.items, iaRes.items]
-      : lang === 'en'
-        ? [iaRes.items]
-        : [budiRes.items, sibiRes.items, iaRes.items]
-
-  const merged = dedupeBooks(buckets, 28)
-  const hasMore = budiRes.hasMore || sibiRes.hasMore || iaRes.hasMore
-  const totalEstimate = sibiRes.total + iaRes.total + (wantsBudi ? 1500 : 0)
+  if (!openStaxRes) {
+    return NextResponse.json(
+      { error: 'Katalog OpenStax belum dapat dihubungi. Coba lagi.' },
+      { status: 502 },
+    )
+  }
+  if (!novelsRes) {
+    return NextResponse.json(
+      { error: 'Katalog novel Indonesia belum dapat dihubungi. Coba lagi.' },
+      { status: 502 },
+    )
+  }
+  const merged = dedupeBooks([novelsRes.items, budiRes.items, sibiRes.items, iaRes.items, openStaxRes.items], 28)
+  const hasMore = budiRes.hasMore || sibiRes.hasMore || iaRes.hasMore || openStaxRes.hasMore || novelsRes.hasMore
+  const totalEstimate =
+    sibiRes.total + iaRes.total + openStaxRes.total + novelsRes.total + (wantsBudi ? 1500 : 0)
 
   return NextResponse.json(
     {

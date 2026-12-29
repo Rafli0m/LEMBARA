@@ -56,6 +56,8 @@ const SOURCE_OPTIONS: [SourceFilter, string][] = [
   ['budi', 'BUDI Badan Bahasa'],
   ['sibi', 'SIBI Kemendikdasmen'],
   ['archive', 'Internet Archive PDF'],
+  ['wikimedia', 'Novel Indonesia PDF'],
+  ['openstax', 'OpenStax PDF'],
 ]
 
 function CatalogCover({ item }: { item: CatalogBook }) {
@@ -330,7 +332,12 @@ export function Jelajahi({
       }
 
       if (append) setLoadingMore(true)
-      else setLoadingGrid(true)
+      else {
+        setLoadingGrid(true)
+        setItems([])
+        setHasMore(false)
+        setTotalEstimate(0)
+      }
       setFetchError('')
 
       try {
@@ -342,12 +349,13 @@ export function Jelajahi({
           page: String(nextPage),
         })
         const res = await fetch('/api/catalog?' + params.toString())
-        if (!res.ok) throw new Error('Katalog online belum dapat dihubungi.')
-        const data = (await res.json()) as {
+        const data = (await res.json().catch(() => null)) as {
           items?: CatalogBook[]
           hasMore?: boolean
           totalEstimate?: number
-        }
+          error?: string
+        } | null
+        if (!res.ok || !data) throw new Error(data?.error || 'Katalog online belum dapat dihubungi.')
         if (seq !== reqSeq.current) return
         const incoming = data.items ?? []
         setItems((prev) => {
@@ -534,7 +542,7 @@ export function Jelajahi({
                     <span>·</span>
                     <span>{featured.sourceLabel}</span>
                     <span>·</span>
-                    <span>{featured.language === 'id' ? 'Indonesia' : 'Inggris'} · PDF</span>
+                    <span>{featured.language === 'id' ? 'Indonesia' : featured.language === 'en' ? 'Inggris' : 'Internasional'} · PDF</span>
                   </p>
                   <p className="nf-hero-desc">{featured.description}</p>
 
@@ -630,8 +638,8 @@ export function Jelajahi({
             </div>
             <div className="banner-stats" aria-label="Ringkasan katalog PDF">
               <div className="banner-stat">
-                <strong>3 Sumber</strong>
-                <small>BUDI · SIBI · IA</small>
+                <strong>5 Sumber</strong>
+                <small>BUDI · SIBI · IA · Novel · OpenStax</small>
               </div>
               <div className="banner-stat">
                 <strong>100% PDF</strong>
@@ -783,6 +791,10 @@ export function Jelajahi({
                   onClick={() => {
                     setSource(id)
                     setForceGrid(id !== 'all')
+                    if (id === 'wikimedia') {
+                      setLang('id')
+                      setCategory('Sastra & Novel')
+                    }
                   }}
                 >
                   {label}

@@ -3,7 +3,13 @@ import { firstOfSpread, splitText } from './paging.mjs'
 import { getBookFile, getBookSection } from './storage'
 import type { Detail, Limit, Section, Spot, Word } from './types'
 
-export type Leaf = Limit & { text: string; image?: string; words?: Word[]; ratio?: number }
+export type Leaf = Limit & {
+  text: string
+  image?: string
+  textOnly?: boolean
+  words?: Word[]
+  ratio?: number
+}
 export type Layout = {
   width: number
   height: number
@@ -16,9 +22,12 @@ export type Spread = { pages: Leaf[]; prev: Spot | null; next: Spot | null }
 
 type PdfPage = {
   getViewport: (v: { scale: number }) => { width: number; height: number }
+  getOperatorList: () => Promise<{ fnArray: number[] }>
   render: (v: unknown) => { promise: Promise<void>; cancel: () => void }
   cleanup: () => void
 }
+
+type PageBitmap = { url: string; textOnly: boolean }
 
 type PdfTask = {
   promise: Promise<{ getPage: (num: number) => Promise<PdfPage> }>
@@ -29,11 +38,42 @@ function revokeIfBlob(url?: string) {
   if (url && url.startsWith('blob:')) URL.revokeObjectURL(url)
 }
 
+async function isTextOnlyPage(page: PdfPage, canvas: HTMLCanvasElement, text: string) {
+  if (!text.trim()) return false
+
+  try {
+    // Warna asli ilustrasi vektor dan sampul tetap dipertahankan.
+    const sample = document.createElement('canvas')
+    sample.width = sample.height = 48
+    const ctx = sample.getContext('2d', { willReadFrequently: true })
+    if (!ctx) return false
+    ctx.drawImage(canvas, 0, 0, sample.width, sample.height)
+    const { data } = ctx.getImageData(0, 0, sample.width, sample.height)
+    for (let i = 0; i < data.length; i += 4) {
+      if (Math.max(data[i], data[i + 1], data[i + 2]) - Math.min(data[i], data[i + 1], data[i + 2]) > 24) {
+        return false
+      }
+    }
+
+    // PDF pindai dengan OCR dan ilustrasi hitam-putih juga merupakan gambar.
+    const { OPS } = await loadPdfEngine()
+    const { fnArray } = await page.getOperatorList()
+    const imageOps = new Set(
+      Object.entries(OPS)
+        .filter(([name]) => name.startsWith('paint') && name.includes('Image'))
+        .map(([, code]) => code),
+    )
+    return !fnArray.some((code) => imageOps.has(code))
+  } catch {
+    return false
+  }
+}
+
 export class EngineReader {
   cache = new Map<number, Section>()
-  bitmaps = new Map<number, string>()
+  bitmaps = new Map<number, PageBitmap>()
   inflightSections = new Map<number, Promise<Section>>()
-  inflightBitmaps = new Map<number, Promise<string>>()
+  inflightBitmaps = new Map<number, Promise<PageBitmap | undefined>>()
   prefetchTimer: number | null = null
   pdf?: Promise<PdfTask | null>
   controller = new AbortController()
@@ -63,14 +103,14 @@ export class EngineReader {
     return item
   }
 
-  private storeBitmap(num: number, url: string) {
+  private storeBitmap(num: number, bitmap: PageBitmap) {
     if (this.bitmaps.size >= 14) {
       const oldestKey = this.bitmaps.keys().next().value!
-      revokeIfBlob(this.bitmaps.get(oldestKey))
+      revokeIfBlob(this.bitmaps.get(oldestKey)?.url)
       this.bitmaps.delete(oldestKey)
     }
-    this.bitmaps.set(num, url)
-    return url
+    this.bitmaps.set(num, bitmap)
+    return bitmap
   }
 
   destroy() {
@@ -80,7 +120,7 @@ export class EngineReader {
     }
     this.controller.abort()
     this.pdf?.then((p) => p?.destroy()).catch(() => {})
-    for (const url of this.bitmaps.values()) revokeIfBlob(url)
+    for (const bitmap of this.bitmaps.values()) revokeIfBlob(bitmap.url)
     this.cache.clear()
     this.bitmaps.clear()
     this.inflightSections.clear()
@@ -107,7 +147,7 @@ export class EngineReader {
     return req
   }
 
-  async picture(num: number, signal: AbortSignal): Promise<string | undefined> {
+  async picture(num: number, signal: AbortSignal): Promise<PageBitmap | undefined> {
     const cached = this.bitmaps.get(num)
     if (cached) {
       this.bitmaps.delete(num)
@@ -116,15 +156,15 @@ export class EngineReader {
     }
     const existing = this.inflightBitmaps.get(num)
     if (existing) {
-      const url = await existing
+      const bitmap = await existing
       signal.throwIfAborted()
-      return url
+      return bitmap
     }
     const job = (async () => {
       const task = await this.pdf
-      if (!task) return ''
+      if (!task) return undefined
       const page = await (await task.promise).getPage(num)
-      if (this.controller.signal.aborted) return ''
+      if (this.controller.signal.aborted) return undefined
       const rect = page.getViewport({ scale: 1 })
       const dpr = typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 2) : 1
       const targetPx = Math.round(1320 * Math.min(1.25, Math.max(1, dpr * 0.85)))
@@ -142,6 +182,8 @@ export class EngineReader {
       this.controller.signal.addEventListener('abort', cancel, { once: true })
       try {
         await render.promise
+        const section = await this.section(num)
+        const textOnly = await isTextOnlyPage(page, canvas, section.body)
         const blob = await new Promise<Blob | null>((resolve) =>
           canvas.toBlob(resolve, 'image/webp', 0.88),
         )
@@ -153,9 +195,9 @@ export class EngineReader {
         }
         if (this.controller.signal.aborted) {
           revokeIfBlob(url)
-          return ''
+          return undefined
         }
-        return this.storeBitmap(num, url)
+        return this.storeBitmap(num, { url, textOnly })
       } finally {
         this.controller.signal.removeEventListener('abort', cancel)
         page.cleanup()
@@ -168,7 +210,7 @@ export class EngineReader {
     this.inflightBitmaps.set(num, job)
     const result = await job
     signal.throwIfAborted()
-    return result || undefined
+    return result
   }
 
   private schedulePrefetch(nums: number[], pdf: boolean) {
@@ -207,7 +249,7 @@ export class EngineReader {
       for (let i = 0; i < layout.count && first + i <= total; i++) pageNums.push(first + i)
       const loaded = await Promise.all(
         pageNums.map(async (n) => {
-          const [s, image] = await Promise.all([this.section(n), this.picture(n, signal)])
+          const [s, bitmap] = await Promise.all([this.section(n), this.picture(n, signal)])
           signal.throwIfAborted()
           const stop = Array.from(s.body).length
           return {
@@ -217,7 +259,8 @@ export class EngineReader {
             text: s.body,
             words: s.words,
             ratio: s.width && s.height ? s.width / s.height : 0.7,
-            image,
+            image: bitmap?.url,
+            textOnly: bitmap?.textOnly,
           }
         }),
       )

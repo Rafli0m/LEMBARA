@@ -1,4 +1,4 @@
-export type CatalogSource = 'budi' | 'sibi' | 'archive'
+export type CatalogSource = 'budi' | 'sibi' | 'archive' | 'openstax' | 'wikimedia'
 
 export type CatalogCategory =
   | 'Populer'

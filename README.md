@@ -8,6 +8,8 @@
   - **BUDI Badan Bahasa (Kemendikdasmen RI):** cerita digital, fiksi, sastra & komik cerita rakyat Nusantara bergambar penuh.
   - **SIBI Kemendikdasmen:** buku bacaan dan buku teks resmi pemerintah RI.
   - **Internet Archive PDF (≥ 50 halaman):** arsip buku PDF terbuka lengkap.
+  - **Novel Indonesia PDF (Wikimedia Commons dan Wikisumber):** pindaian novel dan roman klasik berbahasa Indonesia/Melayu lama dalam domain publik atau berlisensi terbuka.
+  - **OpenStax PDF:** buku pelajaran terbuka berlisensi Creative Commons dari API publik OpenStax, tersedia untuk dibaca langsung dan disimpan ke rak.
 - **Ruang Baca 3D Cozy Sanctuary:** Animasi balik halaman 3D, 4 suasana meja (*Meja Kayu*, *Perpustakaan*, *Jendela Hujan*, *Minimalis*), suara ambien offline (*Hujan*, *Perapian*, *Angin*) via Web Audio API, target baca harian, tema **Kertas / Sepia / Malam**, 3 jenis huruf, penanda & catatan kutipan, serta penyimpanan progres otomatis.
 - **Bisa di-install sebagai aplikasi (PWA):** Ikon aplikasi lengkap (`192×192`, `512×512`, `maskable`, `apple-touch-icon`), tombol **Pasang aplikasi**, dan Service Worker offline.
 - **Asisten Baca Aksa (Opsional · Gemini API):** Membantu meringkas dan berdiskusi tanpa spoiler (hanya membaca sampai halaman/bab aktif). Cukup isi `GEMINI_API_KEY` di Environment Variables Vercel.

@@ -621,9 +621,12 @@
   object-fit: contain;
   pointer-events: none;
   user-select: none;
+  mix-blend-mode: normal;
+}
+.pdf-text-page {
   mix-blend-mode: multiply;
 }
-.reader.night .pdf-page {
+.reader.night .pdf-text-page {
   mix-blend-mode: normal;
   filter: invert(0.87) hue-rotate(180deg) sepia(0.14) contrast(0.95);
 }

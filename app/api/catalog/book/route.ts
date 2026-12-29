@@ -1,9 +1,13 @@
 import { NextResponse } from 'next/server'
 import {
   BUDI_ALLOWED_HOSTS,
+  OPENSTAX_ALLOWED_HOSTS,
+  WIKIMEDIA_ALLOWED_HOSTS,
   fetchSafePublic,
   SIBI_ALLOWED_HOSTS,
   validateBudiAssetUrl,
+  validateOpenStaxAssetUrl,
+  validateWikimediaAssetUrl,
   validateSibiUrl,
 } from '@/lib/catalog-security'
 
@@ -233,6 +237,28 @@ export async function GET(req: Request) {
     useSafePublic = true
     allowedHosts = SIBI_ALLOWED_HOSTS
     fallbackExternalUrl = 'https://buku.kemendikdasmen.go.id'
+  } else if (source === 'openstax') {
+    const valid = validateOpenStaxAssetUrl(key, 'pdf')
+    if (!valid) {
+      return NextResponse.json({ error: 'Tautan buku OpenStax tidak valid.' }, { status: 400 })
+    }
+    const rawName = valid.pathname.split('/').pop() || 'openstax-book.pdf'
+    const safeName = rawName.replace(/[^a-zA-Z0-9._-]+/g, '-').slice(0, 80)
+    targets.push({ url: valid.toString(), name: safeName })
+    useSafePublic = true
+    allowedHosts = OPENSTAX_ALLOWED_HOSTS
+    fallbackExternalUrl = 'https://openstax.org/subjects'
+  } else if (source === 'wikimedia') {
+    const valid = validateWikimediaAssetUrl(key, 'pdf')
+    if (!valid) {
+      return NextResponse.json({ error: 'Tautan PDF novel Wikimedia tidak valid.' }, { status: 400 })
+    }
+    const rawName = valid.pathname.split('/').pop() || 'novel-indonesia.pdf'
+    const safeName = rawName.replace(/[^a-zA-Z0-9._-]+/g, '-').slice(0, 80)
+    targets.push({ url: valid.toString(), name: safeName })
+    useSafePublic = true
+    allowedHosts = WIKIMEDIA_ALLOWED_HOSTS
+    fallbackExternalUrl = 'https://commons.wikimedia.org/wiki/File:' + rawName
   } else if (source === 'archive') {
     if (!/^[a-zA-Z0-9._-]{2,120}$/.test(key) || key.includes('..')) {
       return NextResponse.json({ error: 'Identifier Internet Archive tidak valid.' }, { status: 400 })

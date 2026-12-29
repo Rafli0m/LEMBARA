@@ -51,6 +51,7 @@ type PdfTask = {
 
 type PdfEngine = {
   GlobalWorkerOptions: { workerSrc: string }
+  OPS: Record<string, number>
   getDocument: (opts: unknown) => PdfTask
 }
 
