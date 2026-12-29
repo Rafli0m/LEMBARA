@@ -338,7 +338,7 @@ export default function Home() {
               aria-current={tab === index ? 'page' : undefined}
               onClick={() => visit(index)}
             >
-              <Icon size={16} aria-hidden="true" />
+              {tab !== 0 && <Icon size={16} aria-hidden="true" />}
               <span>{name}</span>
             </button>
           )
