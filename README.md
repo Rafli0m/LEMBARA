@@ -30,11 +30,3 @@ npm run build
 npm run start
 ```
 
-## Deploy ke Vercel (Gratis)
-
-1. Buka [vercel.com](https://vercel.com) → **Add New Project** → pilih repository **LEMBARA** → klik **Deploy**.
-2. Tidak perlu database atau konfigurasi tambahan — langsung aktif dengan HTTPS otomatis sehingga PWA bisa langsung di-install di laptop maupun HP.
-3. *(Opsional untuk mengaktifkan Tanya Aksa)* Di **Settings → Environment Variables** Vercel, tambahkan:
-   - `GEMINI_API_KEY` = API key dari [Google AI Studio](https://aistudio.google.com)
-   - `GEMINI_MODEL` = `gemini-3.1-flash-lite` *(opsional)*
-   - `AKSA_ACCESS_CODE` = *(opsional, kode akses publik untuk membatasi pemakaian API)*
